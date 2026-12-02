@@ -594,8 +594,8 @@ export default function HostStudio() {
           </form>
 
           <div className="text-center">
-            <Link to="/" className="text-xs text-[#94a3b8] hover:text-white transition-colors">
-              Return to Room Creator
+            <Link to="/studio" className="text-xs text-[#94a3b8] hover:text-white transition-colors">
+              Return to Studio
             </Link>
           </div>
         </div>
