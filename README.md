@@ -29,7 +29,7 @@ Without Supabase keys configured, MeetPulse automatically runs in **Local Demo M
 - **Build command:** `npm run build`
 - **Build output directory:** `dist`
 - **Environment variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
-- SPA routing is preconfigured via [public/_redirects](./public/_redirects).
+- SPA routing is preconfigured via [wrangler.jsonc](./wrangler.jsonc) (`not_found_handling: "single-page-application"`).
 
 ## Build Native Android APK (CapacitorJS)
 
