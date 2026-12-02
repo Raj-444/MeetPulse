@@ -1,0 +1,121 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #111315;
+  --bg-surface: #1e2024;
+  --bg-elevated: #2c2f36;
+  --accent-primary: #3b82f6;
+  --accent-host: #10b981;
+  --accent-danger: #ef4444;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  overscroll-behavior-y: none;
+  overscroll-behavior-x: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+/* Strict 100dvh locking utility for conference room */
+.conference-root {
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  overscroll-behavior-y: none;
+}
+
+/* Safe area padding for mobile gesture bars / notch */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom floating emoji reaction animation (250px upward + slight sway + fade out over 2.2s) */
+@keyframes float-emoji-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.65);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(var(--sway-a, 8px), -28px, 0) scale(1.1);
+  }
+  45% {
+    opacity: 0.95;
+    transform: translate3d(var(--sway-b, -12px), -125px, 0) scale(1);
+  }
+  80% {
+    opacity: 0.6;
+    transform: translate3d(var(--sway-c, 10px), -215px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sway-d, -6px), -260px, 0) scale(0.85);
+  }
+}
+
+.animate-float-emoji {
+  animation: float-emoji-up 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes slide-up-sheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up-sheet {
+  animation: slide-up-sheet 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slide-in-banner {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-in-banner {
+  animation: slide-in-banner 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Subtle dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2c2f36;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f4450;
+}
