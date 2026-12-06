@@ -42,6 +42,7 @@ interface SignalIcePayload {
 export function useHostStageBroadcaster() {
   const [isSharing, setIsSharing] = useState(false);
   const [shareMode, setShareMode] = useState<BroadcastMediaMode>('screen');
+  const [hostMicOn, setHostMicOn] = useState(true);
   const [shareError, setShareError] = useState<string | null>(null);
   const [viewerCount, setViewerCount] = useState(0);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
@@ -53,6 +54,10 @@ export function useHostStageBroadcaster() {
   );
 
   const streamRef = useRef<MediaStream | null>(null);
+  const rawTracksRef = useRef<MediaStreamTrack[]>([]);
+  const micTracksRef = useRef<MediaStreamTrack[]>([]);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const hostMicOnRef = useRef(true);
   const modeRef = useRef<BroadcastMediaMode>('screen');
   const channelRef = useRef<RealtimeChannel | null>(null);
 
@@ -82,7 +87,7 @@ export function useHostStageBroadcaster() {
     setViewerCount(0);
   }, []);
 
-  const stopSharing = useCallback(() => {
+  const releaseCaptureHardware = useCallback(() => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => {
         track.onended = null;
@@ -90,6 +95,29 @@ export function useHostStageBroadcaster() {
       });
       streamRef.current = null;
     }
+    rawTracksRef.current.forEach((track) => {
+      track.onended = null;
+      track.stop();
+    });
+    rawTracksRef.current = [];
+    micTracksRef.current = [];
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+  }, []);
+
+  const toggleHostMic = useCallback(() => {
+    const next = !hostMicOnRef.current;
+    hostMicOnRef.current = next;
+    setHostMicOn(next);
+    micTracksRef.current.forEach((t) => {
+      t.enabled = next;
+    });
+  }, []);
+
+  const stopSharing = useCallback(() => {
+    releaseCaptureHardware();
     closeAllPeers();
     setLocalStream(null);
     setIsSharing(false);
@@ -111,7 +139,7 @@ export function useHostStageBroadcaster() {
         presenter_id: hostIdRef.current,
       });
     }
-  }, [closeAllPeers]);
+  }, [closeAllPeers, releaseCaptureHardware]);
 
   const connectToViewer = useCallback(
     async (viewerId: string) => {
@@ -238,7 +266,9 @@ export function useHostStageBroadcaster() {
       setShareError(null);
 
       try {
-        let stream: MediaStream;
+        let composedStream: MediaStream;
+        const capturedTracks: MediaStreamTrack[] = [];
+        let micTracks: MediaStreamTrack[] = [];
 
         if (mode === 'screen') {
           if (!navigator.mediaDevices?.getDisplayMedia) {
@@ -248,7 +278,7 @@ export function useHostStageBroadcaster() {
             return;
           }
 
-          stream = await navigator.mediaDevices.getDisplayMedia({
+          const displayStream = await navigator.mediaDevices.getDisplayMedia({
             video: {
               width: { ideal: 1920, max: 1920 },
               height: { ideal: 1080, max: 1080 },
@@ -256,40 +286,85 @@ export function useHostStageBroadcaster() {
             },
             audio: true,
           });
+          capturedTracks.push(...displayStream.getTracks());
+
+          // Optionally capture Host Microphone so teacher's voice is heard & recorded locally
+          let micStream: MediaStream | null = null;
+          if (navigator.mediaDevices?.getUserMedia) {
+            try {
+              micStream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true },
+                video: false,
+              });
+              micTracks = micStream.getAudioTracks();
+              micTracks.forEach((t) => {
+                t.enabled = hostMicOnRef.current;
+              });
+              capturedTracks.push(...micTracks);
+            } catch {
+              // Continue cleanly with screen video if mic permission was skipped
+            }
+          }
+
+          const hasDisplayAudio = displayStream.getAudioTracks().length > 0;
+          const hasMicAudio = Boolean(micStream && micStream.getAudioTracks().length > 0);
+
+          if (hasDisplayAudio && hasMicAudio && micStream && typeof AudioContext !== 'undefined') {
+            const ctx = new AudioContext();
+            audioCtxRef.current = ctx;
+            const dest = ctx.createMediaStreamDestination();
+            ctx.createMediaStreamSource(displayStream).connect(dest);
+            ctx.createMediaStreamSource(micStream).connect(dest);
+            composedStream = new MediaStream([
+              ...displayStream.getVideoTracks(),
+              ...dest.stream.getAudioTracks(),
+            ]);
+          } else if (hasMicAudio && micStream) {
+            composedStream = new MediaStream([
+              ...displayStream.getVideoTracks(),
+              ...micStream.getAudioTracks(),
+            ]);
+          } else {
+            composedStream = displayStream;
+          }
         } else {
           if (!navigator.mediaDevices?.getUserMedia) {
             setShareError('Camera access is unavailable in this browser.');
             return;
           }
 
+          let camStream: MediaStream;
           try {
-            stream = await navigator.mediaDevices.getUserMedia({
+            camStream = await navigator.mediaDevices.getUserMedia({
               video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-              audio: true,
+              audio: { echoCancellation: true, noiseSuppression: true },
             });
           } catch {
-            stream = await navigator.mediaDevices.getUserMedia({
+            camStream = await navigator.mediaDevices.getUserMedia({
               video: true,
               audio: true,
             });
           }
+          micTracks = camStream.getAudioTracks();
+          micTracks.forEach((t) => {
+            t.enabled = hostMicOnRef.current;
+          });
+          capturedTracks.push(...camStream.getTracks());
+          composedStream = camStream;
         }
 
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach((t) => {
-            t.onended = null;
-            t.stop();
-          });
-        }
+        releaseCaptureHardware();
         closeAllPeers();
 
-        streamRef.current = stream;
+        rawTracksRef.current = capturedTracks;
+        micTracksRef.current = micTracks;
+        streamRef.current = composedStream;
         modeRef.current = mode;
         setShareMode(mode);
-        setLocalStream(stream);
+        setLocalStream(composedStream);
         setIsSharing(true);
 
-        const videoTrack = stream.getVideoTracks()[0];
+        const videoTrack = composedStream.getVideoTracks()[0];
         if (videoTrack) {
           videoTrack.onended = () => {
             stopSharing();
@@ -323,13 +398,15 @@ export function useHostStageBroadcaster() {
         }
       }
     },
-    [closeAllPeers, stopSharing]
+    [closeAllPeers, releaseCaptureHardware, stopSharing]
   );
 
   return {
     hostPresenceKey: hostIdRef.current,
     isSharing,
     shareMode,
+    hostMicOn,
+    toggleHostMic,
     shareError,
     viewerCount,
     localStream,

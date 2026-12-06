@@ -7,11 +7,13 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  Circle,
   Dices,
   Download,
   ExternalLink,
   Flame,
   Hand,
+  HardDriveDownload,
   Heart,
   HelpCircle,
   KeyRound,
@@ -32,6 +34,7 @@ import {
   Send,
   Shield,
   Sparkles,
+  Square,
   ThumbsUp,
   Trash2,
   Unlock,
@@ -76,6 +79,7 @@ import type {
 } from '../types/database';
 import { useSyncedViewers } from '../hooks/useSyncedViewers';
 import { useHostStageBroadcaster } from '../hooks/useStageBroadcast';
+import { useLocalRecorder } from '../hooks/useLocalRecorder';
 import { getSuggestedDisplayName } from '../utils/rosterDirectory';
 import { sanitizeHttpsUrl } from '../utils/urlValidation';
 
@@ -175,6 +179,8 @@ export default function HostStudio() {
     hostPresenceKey,
     isSharing,
     shareMode,
+    hostMicOn,
+    toggleHostMic,
     shareError,
     viewerCount: webrtcPeerCount,
     localStream: hostLocalStream,
@@ -182,6 +188,28 @@ export default function HostStudio() {
     stopSharing,
     bindBroadcasterToChannel,
   } = useHostStageBroadcaster();
+
+  const {
+    isRecording,
+    recordingSeconds,
+    savedNotice,
+    recordError,
+    startRecording,
+    stopRecording,
+  } = useLocalRecorder(slug);
+
+  // Auto-save recording if screen sharing stops via browser native bar
+  useEffect(() => {
+    if (!isSharing && isRecording) {
+      stopRecording();
+    }
+  }, [isSharing, isRecording, stopRecording]);
+
+  const formatRecTime = (secs: number): string => {
+    const m = String(Math.floor(secs / 60)).padStart(2, '0');
+    const s = String(secs % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  };
 
   useEffect(() => {
     const el = hostPreviewRef.current;
@@ -1234,12 +1262,65 @@ export default function HostStudio() {
                         muted
                         className="w-full h-full object-contain bg-black"
                       />
+                      {isRecording && (
+                        <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-[#0B0C0E]/85 backdrop-blur-md border border-[#EF4444]/40 px-2.5 py-1 text-[11px] font-semibold text-[#F8FAFC] tabular-nums">
+                          <span className="w-2 h-2 rounded-full bg-[#EF4444] animate-pulse" />
+                          <span>REC {formatRecTime(recordingSeconds)}</span>
+                          <span className="text-[#94A3B8] font-normal">· Local</span>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex items-center gap-2">
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {/* Host Mic Mute/Unmute */}
+                      <button
+                        type="button"
+                        onClick={toggleHostMic}
+                        className={`min-h-[40px] rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.98] ${
+                          hostMicOn
+                            ? 'bg-[#10B981]/15 border-[#10B981]/35 text-[#10B981]'
+                            : 'bg-[#1C1F24] hover:bg-[#23272E] border-white/[0.08] text-[#EF4444]'
+                        }`}
+                      >
+                        {hostMicOn ? (
+                          <>
+                            <Mic className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <span>Host Mic On</span>
+                          </>
+                        ) : (
+                          <>
+                            <MicOff className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <span>Host Mic Muted</span>
+                          </>
+                        )}
+                      </button>
+
+                      {/* Local Device Recording Toggle */}
+                      {isRecording ? (
+                        <button
+                          type="button"
+                          onClick={stopRecording}
+                          className="min-h-[40px] rounded-xl bg-[#EF4444]/15 hover:bg-[#EF4444]/25 border border-[#EF4444]/40 text-[#EF4444] text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.98] tabular-nums"
+                        >
+                          <Square className="w-3 h-3 fill-current" strokeWidth={1.75} />
+                          <span>Save to Device ({formatRecTime(recordingSeconds)})</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => startRecording(hostLocalStream)}
+                          className="min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] text-[#F8FAFC] text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.98]"
+                        >
+                          <Circle className="w-3 h-3 text-[#EF4444] fill-[#EF4444]" strokeWidth={1.75} />
+                          <span>Record to Device</span>
+                        </button>
+                      )}
+
+                      {/* Switch Screen / Camera */}
                       <button
                         type="button"
                         onClick={() => void startSharing(shareMode === 'screen' ? 'camera' : 'screen')}
-                        className="flex-1 min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] text-xs font-medium text-[#F8FAFC] flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.98]"
+                        className="min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] text-xs font-medium text-[#F8FAFC] flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.98]"
                       >
                         {shareMode === 'screen' ? (
                           <>
@@ -1253,10 +1334,15 @@ export default function HostStudio() {
                           </>
                         )}
                       </button>
+
+                      {/* Stop Sharing */}
                       <button
                         type="button"
-                        onClick={stopSharing}
-                        className="flex-1 min-h-[40px] rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-[#F8FAFC] text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.98]"
+                        onClick={() => {
+                          if (isRecording) stopRecording();
+                          stopSharing();
+                        }}
+                        className="min-h-[40px] rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-[#F8FAFC] text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.98]"
                       >
                         <MonitorOff className="w-3.5 h-3.5" strokeWidth={1.75} />
                         <span>Stop Sharing</span>
@@ -1266,7 +1352,7 @@ export default function HostStudio() {
                 ) : (
                   <div className="space-y-3">
                     <p className="text-xs text-[#94A3B8] leading-relaxed">
-                      Broadcast your entire screen, PowerPoint/PDF window, browser tab (with audio), or live camera directly to all attendees.
+                      Stream your screen, slides, or camera peer-to-peer with zero cloud storage. Recordings download directly to your own device.
                     </p>
                     <div className="grid grid-cols-2 gap-2.5">
                       <button
@@ -1289,9 +1375,20 @@ export default function HostStudio() {
                   </div>
                 )}
 
-                {shareError && (
+                <div className="flex items-center gap-1.5 text-[11px] text-[#64748B]">
+                  <HardDriveDownload className="w-3.5 h-3.5 text-[#10B981] shrink-0" strokeWidth={1.75} />
+                  <span>100% peer-to-peer &amp; local device storage — zero video saved to cloud or DB.</span>
+                </div>
+
+                {savedNotice && (
+                  <p className="text-xs text-[#10B981] bg-[#10B981]/10 border border-[#10B981]/25 rounded-xl px-3 py-2">
+                    {savedNotice}
+                  </p>
+                )}
+
+                {(shareError || recordError) && (
                   <p className="text-xs text-[#EF4444] bg-[#EF4444]/10 border border-[#EF4444]/20 rounded-xl px-3 py-2">
-                    {shareError}
+                    {shareError ?? recordError}
                   </p>
                 )}
               </section>
