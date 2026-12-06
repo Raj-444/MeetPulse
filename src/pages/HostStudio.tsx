@@ -20,7 +20,12 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  acquireRoomChannel,
+  isSupabaseConfigured,
+  releaseRoomChannel,
+  supabase,
+} from '../lib/supabase';
 import {
   broadcastDemoReaction,
   getDemoRoomBySlug,
@@ -196,7 +201,7 @@ export default function HostStudio() {
       });
     }
 
-    const channel = supabase.channel(`room:${room.slug}`, {
+    const channel = acquireRoomChannel(`room:${room.slug}`, {
       config: {
         broadcast: { self: false },
       },
@@ -247,7 +252,7 @@ export default function HostStudio() {
 
     return () => {
       channelRef.current = null;
-      void supabase.removeChannel(channel);
+      releaseRoomChannel(channel);
     };
   }, [unlocked, room?.id, room?.slug]);
 

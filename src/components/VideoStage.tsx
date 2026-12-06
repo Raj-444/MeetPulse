@@ -168,10 +168,18 @@ export default function VideoStage({
     const startSelfCamera = async () => {
       if (!navigator.mediaDevices?.getUserMedia) return;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 180 } },
-          audio: false,
-        });
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 180 } },
+            audio: false,
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false,
+          });
+        }
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop());
           return;
@@ -179,6 +187,7 @@ export default function VideoStage({
         selfStreamRef.current = stream;
         if (selfVideoRef.current) {
           selfVideoRef.current.srcObject = stream;
+          await selfVideoRef.current.play().catch(() => {});
         }
       } catch {
         // Ignore if user denied camera
@@ -294,7 +303,7 @@ export default function VideoStage({
 
         {/* Self-view PiP tile when user camera is enabled */}
         {localCameraOn && (
-          <div className="hidden sm:block absolute top-14 right-3 z-20 w-36 aspect-video rounded-xl overflow-hidden bg-[#0B0C0E] border border-white/[0.08]">
+          <div className="block absolute top-12 sm:top-14 right-3 z-20 w-24 sm:w-36 aspect-video rounded-xl overflow-hidden bg-[#0B0C0E] border border-white/[0.08]">
             <video
               ref={selfVideoRef}
               autoPlay
@@ -302,8 +311,8 @@ export default function VideoStage({
               muted
               className="w-full h-full object-cover scale-x-[-1]"
             />
-            <span className="absolute bottom-1 left-1.5 text-[10px] font-medium bg-[#0B0C0E]/75 backdrop-blur-md text-[#F8FAFC] px-1.5 py-0.5 rounded">
-              {localDisplayName} (You)
+            <span className="absolute bottom-1 left-1.5 text-[9px] sm:text-[10px] font-medium bg-[#0B0C0E]/75 backdrop-blur-md text-[#F8FAFC] px-1.5 py-0.5 rounded truncate max-w-[calc(100%-0.75rem)]">
+              {localDisplayName}
             </span>
           </div>
         )}

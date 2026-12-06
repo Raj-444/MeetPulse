@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   Camera,
   CameraOff,
@@ -24,89 +24,106 @@ interface PreJoinLobbyProps {
   onJoinComplete: (participant: Participant, initialCameraOn: boolean) => void;
 }
 
+async function requestUserVideoStream(): Promise<MediaStream> {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error('Camera API unavailable');
+  }
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 } },
+      audio: false,
+    });
+  } catch (err) {
+    // Fallback to unconstrained video if device rejects facingMode/resolution
+    if (
+      err instanceof DOMException &&
+      (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')
+    ) {
+      return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
+    throw err;
+  }
+}
+
 export default function PreJoinLobby({
   room,
   syncedCount,
   onJoinComplete,
 }: PreJoinLobbyProps) {
   const [displayName, setDisplayName] = useState('');
-  const [cameraOn, setCameraOn] = useState(true);
+  const [cameraOn, setCameraOn] = useState(false);
+  const [requestingCamera, setRequestingCamera] = useState(false);
   const [micOn, setMicOn] = useState(false);
-  const [permissionState, setPermissionState] = useState<'pending' | 'granted' | 'denied'>('pending');
+  const [permissionState, setPermissionState] = useState<'idle' | 'granted' | 'denied'>('idle');
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const joinTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
 
   const previewNames = useMemo(() => getLobbyRosterPreview(room.id), [room.id]);
 
+  const stopStream = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (joinTimerRef.current !== null) {
         window.clearTimeout(joinTimerRef.current);
       }
-    };
-  }, []);
-
-  // Acquire local camera/mic preview with graceful fallback on permission denial
-  useEffect(() => {
-    let cancelled = false;
-
-    const stopStream = () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-      }
-    };
-
-    const startPreview = async () => {
-      if (!cameraOn) {
-        stopStream();
-        if (videoRef.current) {
-          videoRef.current.srcObject = null;
-        }
-        return;
-      }
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setPermissionState('denied');
-        setCameraOn(false);
-        return;
-      }
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 } },
-          audio: false,
-        });
-
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-
-        streamRef.current = stream;
-        setPermissionState('granted');
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      } catch {
-        if (!cancelled) {
-          setPermissionState('denied');
-          setCameraOn(false);
-        }
-      }
-    };
-
-    void startPreview();
-
-    return () => {
-      cancelled = true;
       stopStream();
     };
-  }, [cameraOn]);
+  }, [stopStream]);
+
+  // Triggered directly from user click gesture so iOS Safari/Brave/Chrome always show permission prompt
+  const handleToggleCamera = async () => {
+    if (requestingCamera) return;
+
+    if (cameraOn) {
+      stopStream();
+      setCameraOn(false);
+      return;
+    }
+
+    setRequestingCamera(true);
+    try {
+      const stream = await requestUserVideoStream();
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      stopStream();
+      streamRef.current = stream;
+      setPermissionState('granted');
+      setCameraOn(true);
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => {});
+      }
+    } catch {
+      if (mountedRef.current) {
+        stopStream();
+        setPermissionState('denied');
+        setCameraOn(false);
+      }
+    } finally {
+      if (mountedRef.current) {
+        setRequestingCamera(false);
+      }
+    }
+  };
 
   const handleJoin = async (e: FormEvent) => {
     e.preventDefault();
@@ -114,17 +131,15 @@ export default function PreJoinLobby({
 
     const trimmedName = displayName.trim().slice(0, 50);
     if (!trimmedName) {
-      setError('Please enter your display name to join.');
+      setError('Enter your display name to join.');
       return;
     }
 
+    const keepCameraOn = cameraOn;
     setIsConnecting(true);
 
-    // Stop preview stream cleanly before transitioning to the conference stage
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
+    // Release lobby preview track cleanly before stage acquires self-view
+    stopStream();
 
     const startTime = Date.now();
     let createdParticipant: Participant | null = null;
@@ -161,13 +176,12 @@ export default function PreJoinLobby({
       });
     }
 
-    // Ensure smooth 1.5s "Connecting to encrypted room..." transition state
     const elapsed = Date.now() - startTime;
-    const remaining = Math.max(0, 1500 - elapsed);
+    const remaining = Math.max(0, 900 - elapsed);
     joinTimerRef.current = window.setTimeout(() => {
       joinTimerRef.current = null;
       if (createdParticipant) {
-        onJoinComplete(createdParticipant, cameraOn);
+        onJoinComplete(createdParticipant, keepCameraOn);
       }
     }, remaining);
   };
@@ -194,15 +208,17 @@ export default function PreJoinLobby({
           {/* Left: Camera Preview */}
           <div className="lg:col-span-7">
             <div className="relative aspect-video w-full rounded-2xl bg-[#141619] border border-white/[0.08] overflow-hidden flex items-center justify-center">
-              {cameraOn && permissionState !== 'denied' ? (
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="w-full h-full object-cover scale-x-[-1]"
-                />
-              ) : (
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className={`w-full h-full object-cover scale-x-[-1] ${
+                  cameraOn ? 'block' : 'hidden'
+                }`}
+              />
+
+              {!cameraOn && (
                 <div className="flex flex-col items-center justify-center text-center px-6">
                   <div
                     className="w-16 h-16 rounded-full border border-white/[0.08] flex items-center justify-center text-lg font-semibold text-[#F8FAFC] mb-3"
@@ -219,12 +235,12 @@ export default function PreJoinLobby({
                     )}
                   </div>
                   <p className="text-sm font-medium text-[#F8FAFC]">
-                    {permissionState === 'denied' ? 'Camera unavailable' : 'Camera is off'}
+                    {permissionState === 'denied' ? 'Camera permission blocked' : 'Camera is off'}
                   </p>
-                  <p className="text-xs text-[#64748B] mt-1">
+                  <p className="text-xs text-[#64748B] mt-1 max-w-xs">
                     {permissionState === 'denied'
-                      ? 'You can still join the session without video.'
-                      : 'Toggle below to preview your camera.'}
+                      ? 'Allow camera access in your browser address bar, or join without video.'
+                      : 'Tap the camera button below to turn on your video preview.'}
                   </p>
                 </div>
               )}
@@ -260,21 +276,19 @@ export default function PreJoinLobby({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (permissionState === 'denied') {
-                      setPermissionState('pending');
-                    }
-                    setCameraOn((prev) => !prev);
-                  }}
+                  disabled={requestingCamera}
+                  onClick={() => void handleToggleCamera()}
                   title={cameraOn ? 'Turn off camera' : 'Turn on camera'}
                   aria-label={cameraOn ? 'Turn off camera' : 'Turn on camera'}
                   className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center border transition-all duration-150 ease-out active:scale-[0.98] ${
                     cameraOn
-                      ? 'bg-[#141619]/80 backdrop-blur-xl border-white/[0.08] text-[#F8FAFC] hover:bg-[#23272E]'
-                      : 'bg-[#EF4444] border-[#EF4444] text-[#F8FAFC] hover:bg-[#DC2626]'
+                      ? 'bg-[#2563EB] border-[#2563EB] text-[#F8FAFC] hover:bg-[#1D4ED8]'
+                      : 'bg-[#141619]/80 backdrop-blur-xl border-white/[0.08] text-[#F8FAFC] hover:bg-[#23272E]'
                   }`}
                 >
-                  {cameraOn ? (
+                  {requestingCamera ? (
+                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
+                  ) : cameraOn ? (
                     <Camera className="w-4 h-4" strokeWidth={1.75} />
                   ) : (
                     <CameraOff className="w-4 h-4" strokeWidth={1.75} />

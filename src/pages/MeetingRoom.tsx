@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { ArrowLeft, Loader2, LogIn, Users, Video } from 'lucide-react';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  acquireRoomChannel,
+  isSupabaseConfigured,
+  releaseRoomChannel,
+  supabase,
+} from '../lib/supabase';
 import {
   broadcastDemoReaction,
   getDemoRoomBySlug,
@@ -66,6 +71,9 @@ export default function MeetingRoom() {
   const [reactions, setReactions] = useState<FloatingEmojiItem[]>([]);
 
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const channelSubscribedRef = useRef(false);
+  const currentParticipantRef = useRef<Participant | null>(currentParticipant);
+  currentParticipantRef.current = currentParticipant;
   const reactionTimersRef = useRef<Set<number>>(new Set());
   const activePanelRef = useRef<ActivePanel>(activePanel);
   activePanelRef.current = activePanel;
@@ -214,7 +222,8 @@ export default function MeetingRoom() {
 
   // Single multiplexed Supabase Realtime channel (or BroadcastChannel fallback in Local Demo Mode)
   useEffect(() => {
-    if (!room || phase === 'left') return;
+    const isLeft = phase === 'left';
+    if (!room || isLeft) return;
 
     if (!isSupabaseConfigured) {
       return subscribeDemoChannel(room.slug, (event) => {
@@ -251,7 +260,7 @@ export default function MeetingRoom() {
       });
     }
 
-    const channel = supabase.channel(`room:${room.slug}`, {
+    const channel = acquireRoomChannel(`room:${room.slug}`, {
       config: {
         presence: { key: clientPresenceKeyRef.current },
         broadcast: { self: false },
@@ -259,6 +268,7 @@ export default function MeetingRoom() {
     });
 
     channelRef.current = channel;
+    channelSubscribedRef.current = false;
 
     const updatePresenceCount = () => {
       const state = channel.presenceState();
@@ -367,9 +377,11 @@ export default function MeetingRoom() {
       })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
+          channelSubscribedRef.current = true;
+          const activeUser = currentParticipantRef.current;
           await channel.track({
-            user_id: currentParticipant?.id ?? clientPresenceKeyRef.current,
-            display_name: currentParticipant?.display_name ?? 'Guest',
+            user_id: activeUser?.id ?? clientPresenceKeyRef.current,
+            display_name: activeUser?.display_name ?? 'Guest',
             joined_at: new Date().toISOString(),
           });
         }
@@ -377,11 +389,20 @@ export default function MeetingRoom() {
 
     return () => {
       channelRef.current = null;
-      void channel.untrack().finally(() => {
-        void supabase.removeChannel(channel);
-      });
+      channelSubscribedRef.current = false;
+      releaseRoomChannel(channel);
     };
-  }, [room?.id, room?.slug, phase, currentParticipant?.id, currentParticipant?.display_name, spawnFloatingEmojis]);
+  }, [room?.id, room?.slug, phase === 'left', spawnFloatingEmojis]);
+
+  // Update presence metadata seamlessly in-place once attendee joins from lobby
+  useEffect(() => {
+    if (!currentParticipant || !channelRef.current || !channelSubscribedRef.current) return;
+    void channelRef.current.track({
+      user_id: currentParticipant.id,
+      display_name: currentParticipant.display_name,
+      joined_at: new Date().toISOString(),
+    });
+  }, [currentParticipant?.id, currentParticipant?.display_name]);
 
   const handleJoinComplete = (participant: Participant, initialCameraOn: boolean) => {
     setCurrentParticipant(participant);
