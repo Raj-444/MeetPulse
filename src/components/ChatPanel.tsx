@@ -5,6 +5,7 @@ import { getAvatarColor, getInitials } from '../utils/rosterDirectory';
 
 interface ChatPanelProps {
   messages: Message[];
+  chatEnabled?: boolean;
   onSendMessage: (content: string) => Promise<void>;
   onClose: () => void;
 }
@@ -20,7 +21,12 @@ function formatTime(iso: string): string {
   }
 }
 
-export default function ChatPanel({ messages, onSendMessage, onClose }: ChatPanelProps) {
+export default function ChatPanel({
+  messages,
+  chatEnabled = true,
+  onSendMessage,
+  onClose,
+}: ChatPanelProps) {
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [cooldownMs, setCooldownMs] = useState(0);
@@ -201,15 +207,16 @@ export default function ChatPanel({ messages, onSendMessage, onClose }: ChatPane
         <div className="flex items-center gap-2 rounded-full bg-[#1C1F24] border border-white/[0.08] focus-within:ring-2 focus-within:ring-blue-500/60 pl-4 pr-1.5 py-1 transition-all duration-150 ease-out">
           <input
             type="text"
+            disabled={!chatEnabled}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Message everyone..."
+            placeholder={chatEnabled ? 'Message everyone...' : 'Chat is disabled by the host'}
             maxLength={MAX_MESSAGE_LENGTH}
-            className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none py-1.5"
+            className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-[#F8FAFC] placeholder:text-[#64748B] disabled:opacity-60 focus:outline-none py-1.5"
           />
           <button
             type="submit"
-            disabled={!input.trim() || isSending}
+            disabled={!chatEnabled || !input.trim() || isSending}
             aria-label="Send message"
             className="w-8 h-8 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-35 text-[#F8FAFC] flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.95] shrink-0"
           >

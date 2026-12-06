@@ -143,9 +143,14 @@ export default function ParticipantsPanel({
                 >
                   {getInitials(person.display_name)}
                 </div>
-                <p className="text-xs font-medium text-[#F8FAFC] truncate">
-                  {person.display_name}
-                  {isMe && <span className="text-[#64748B] ml-1">(You)</span>}
+                <p className="text-xs font-medium text-[#F8FAFC] truncate flex items-center gap-1.5">
+                  <span className="truncate">{person.display_name}</span>
+                  {isMe && <span className="text-[#64748B] shrink-0">(You)</span>}
+                  {person.role === 'cohost' && (
+                    <span className="text-[9px] font-medium uppercase px-1.5 py-0.5 rounded bg-[#2563EB]/15 text-[#60A5FA] shrink-0">
+                      Co-host
+                    </span>
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -156,7 +161,11 @@ export default function ParticipantsPanel({
                     aria-label="Hand raised"
                   />
                 )}
-                <MicOff className="w-3.5 h-3.5 text-[#64748B]" strokeWidth={1.75} />
+                {person.is_muted ? (
+                  <MicOff className="w-3.5 h-3.5 text-[#64748B]" strokeWidth={1.75} />
+                ) : (
+                  <Mic className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.75} />
+                )}
               </div>
             </div>
           );

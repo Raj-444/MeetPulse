@@ -5,7 +5,9 @@ import {
   Flame,
   Hand,
   Heart,
+  HelpCircle,
   MessageSquare,
+  Mic,
   MicOff,
   PhoneOff,
   Smile,
@@ -14,7 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 
-export type ActivePanel = 'chat' | 'participants' | null;
+export type ActivePanel = 'chat' | 'qa' | 'participants' | null;
 
 const REACTIONS = [
   { emoji: '👏', label: 'Applause', Icon: Sparkles },
@@ -24,6 +26,9 @@ const REACTIONS = [
 ];
 
 interface ControlDockProps {
+  micOn: boolean;
+  micAllowed: boolean;
+  onToggleMic: () => void;
   cameraOn: boolean;
   onToggleCamera: () => void;
   handRaised: boolean;
@@ -32,11 +37,15 @@ interface ControlDockProps {
   activePanel: ActivePanel;
   onTogglePanel: (panel: Exclude<ActivePanel, null>) => void;
   unreadChatCount: number;
+  openQaCount: number;
   syncedCount: number;
   onLeave: () => void;
 }
 
 export default function ControlDock({
+  micOn,
+  micAllowed,
+  onToggleMic,
   cameraOn,
   onToggleCamera,
   handRaised,
@@ -45,6 +54,7 @@ export default function ControlDock({
   activePanel,
   onTogglePanel,
   unreadChatCount,
+  openQaCount,
   syncedCount,
   onLeave,
 }: ControlDockProps) {
@@ -60,30 +70,44 @@ export default function ControlDock({
     };
   }, []);
 
-  const handleMicClick = () => {
-    setShowMutedTip(true);
-    if (mutedTipTimerRef.current !== null) {
-      window.clearTimeout(mutedTipTimerRef.current);
+  const handleMicButton = () => {
+    if (!micAllowed) {
+      setShowMutedTip(true);
+      if (mutedTipTimerRef.current !== null) {
+        window.clearTimeout(mutedTipTimerRef.current);
+      }
+      mutedTipTimerRef.current = window.setTimeout(() => {
+        setShowMutedTip(false);
+        mutedTipTimerRef.current = null;
+      }, 2200);
+      return;
     }
-    mutedTipTimerRef.current = window.setTimeout(() => {
-      setShowMutedTip(false);
-      mutedTipTimerRef.current = null;
-    }, 2200);
+    onToggleMic();
   };
 
   return (
-    <footer className="shrink-0 w-full px-3 py-2.5 flex items-center justify-center bg-[#0B0C0E]">
-      <div className="relative flex items-center justify-between sm:justify-center gap-1.5 sm:gap-2 w-full sm:w-auto max-w-md sm:max-w-none bg-[#141619]/80 backdrop-blur-xl border border-white/[0.08] rounded-full px-2 sm:px-3 py-1.5">
-        {/* Mic (muted by host) */}
+    <footer className="shrink-0 w-full px-2.5 sm:px-3 py-2.5 flex items-center justify-center bg-[#0B0C0E]">
+      <div className="relative flex items-center justify-between sm:justify-center gap-1 sm:gap-2 w-full sm:w-auto max-w-lg sm:max-w-none bg-[#141619]/80 backdrop-blur-xl border border-white/[0.08] rounded-full px-2 sm:px-3 py-1.5">
+        {/* Microphone */}
         <div className="relative">
           <button
             type="button"
-            onClick={handleMicClick}
-            title="Muted by host"
-            aria-label="Microphone muted by host"
-            className="min-w-[44px] min-h-[44px] rounded-full bg-[#1C1F24] hover:bg-[#23272E] text-[#EF4444] flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
+            onClick={handleMicButton}
+            title={micAllowed ? (micOn ? 'Mute microphone' : 'Unmute microphone') : 'Muted by host'}
+            aria-label={
+              micAllowed ? (micOn ? 'Mute microphone' : 'Unmute microphone') : 'Microphone muted by host'
+            }
+            className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
+              micOn && micAllowed
+                ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-[#F8FAFC]'
+                : 'bg-[#1C1F24] hover:bg-[#23272E] text-[#EF4444]'
+            }`}
           >
-            <MicOff className="w-[18px] h-[18px]" strokeWidth={1.75} />
+            {micOn && micAllowed ? (
+              <Mic className="w-[18px] h-[18px]" strokeWidth={1.75} />
+            ) : (
+              <MicOff className="w-[18px] h-[18px]" strokeWidth={1.75} />
+            )}
           </button>
           {showMutedTip && (
             <div className="absolute bottom-14 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#141619]/95 backdrop-blur-xl border border-white/[0.08] px-2.5 py-1.5 text-[11px] font-medium text-[#F8FAFC] z-40">
@@ -183,6 +207,26 @@ export default function ControlDock({
           )}
         </button>
 
+        {/* Q&A Toggle */}
+        <button
+          type="button"
+          onClick={() => onTogglePanel('qa')}
+          title="Q&A"
+          aria-label="Toggle Q&A"
+          className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
+            activePanel === 'qa'
+              ? 'bg-[#2563EB] text-[#F8FAFC]'
+              : 'bg-[#1C1F24] hover:bg-[#23272E] text-[#F8FAFC]'
+          }`}
+        >
+          <HelpCircle className="w-[18px] h-[18px]" strokeWidth={1.75} />
+          {openQaCount > 0 && activePanel !== 'qa' && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#10B981] text-[10px] font-semibold text-[#052E16] flex items-center justify-center tabular-nums border-2 border-[#141619]">
+              {openQaCount > 99 ? '99+' : openQaCount}
+            </span>
+          )}
+        </button>
+
         {/* Participants Toggle */}
         <button
           type="button"
@@ -207,7 +251,7 @@ export default function ControlDock({
           onClick={onLeave}
           title="Leave call"
           aria-label="Leave meeting"
-          className="min-w-[48px] min-h-[44px] sm:px-4 rounded-full bg-[#EF4444] hover:bg-[#DC2626] text-[#F8FAFC] font-medium text-xs flex items-center justify-center gap-1.5 transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
+          className="min-w-[46px] min-h-[44px] sm:px-4 rounded-full bg-[#EF4444] hover:bg-[#DC2626] text-[#F8FAFC] font-medium text-xs flex items-center justify-center gap-1.5 transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
         >
           <PhoneOff className="w-[17px] h-[17px]" strokeWidth={1.75} />
           <span className="hidden sm:inline">Leave</span>

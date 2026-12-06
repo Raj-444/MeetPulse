@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Hls from 'hls.js';
-import { Radio, Volume2, VolumeX } from 'lucide-react';
+import { Pin, Radio, Volume2, VolumeX } from 'lucide-react';
 import type { PinnedBannerData } from '../types/database';
 import {
   getAvatarColor,
@@ -23,6 +23,9 @@ interface VideoStageProps {
   reactions: FloatingEmojiItem[];
   localCameraOn: boolean;
   localDisplayName: string;
+  selectedVideoDeviceId?: string;
+  spotlightName?: string | null;
+  pollOverlay?: ReactNode;
 }
 
 function isHlsUrl(url: string): boolean {
@@ -81,6 +84,9 @@ export default function VideoStage({
   reactions,
   localCameraOn,
   localDisplayName,
+  selectedVideoDeviceId,
+  spotlightName,
+  pollOverlay,
 }: VideoStageProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const selfVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -171,7 +177,9 @@ export default function VideoStage({
         let stream: MediaStream;
         try {
           stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 180 } },
+            video: selectedVideoDeviceId
+              ? { deviceId: { exact: selectedVideoDeviceId }, width: { ideal: 320 }, height: { ideal: 180 } }
+              : { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 180 } },
             audio: false,
           });
         } catch {
@@ -200,7 +208,7 @@ export default function VideoStage({
       cancelled = true;
       stopSelfStream();
     };
-  }, [localCameraOn]);
+  }, [localCameraOn, selectedVideoDeviceId]);
 
   const toggleAudio = () => {
     if (!videoRef.current) return;
@@ -295,11 +303,22 @@ export default function VideoStage({
           </div>
         )}
 
-        {/* Host speaker nameplate (top-left inside stage) */}
-        <div className="absolute top-3 left-3 z-20 flex items-center gap-2 rounded-full bg-[#141619]/80 backdrop-blur-xl border border-white/[0.08] px-3 py-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-          <span className="text-xs font-medium text-[#F8FAFC]">Host</span>
+        {/* Host & Spotlight speaker badges (top-left inside stage) */}
+        <div className="absolute top-3 left-3 z-20 flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 rounded-full bg-[#141619]/80 backdrop-blur-xl border border-white/[0.08] px-3 py-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+            <span className="text-xs font-medium text-[#F8FAFC]">Host</span>
+          </div>
+          {spotlightName && (
+            <div className="flex items-center gap-1.5 rounded-full bg-[#2563EB]/20 backdrop-blur-xl border border-[#2563EB]/40 px-2.5 py-1 text-xs font-medium text-[#60A5FA]">
+              <Pin className="w-3 h-3" strokeWidth={1.75} />
+              <span>{spotlightName}</span>
+            </div>
+          )}
         </div>
+
+        {/* Live Poll / MCQ Overlay */}
+        {pollOverlay}
 
         {/* Self-view PiP tile when user camera is enabled */}
         {localCameraOn && (

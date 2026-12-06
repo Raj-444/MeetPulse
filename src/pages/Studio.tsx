@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Calendar,
   Check,
   Copy,
   ExternalLink,
@@ -60,12 +61,15 @@ export default function Studio() {
   const [slug, setSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
   const [streamUrl, setStreamUrl] = useState('');
+  const [scheduledAt, setScheduledAt] = useState('');
+  const [accessCode, setAccessCode] = useState('');
   const [capacitySeed, setCapacitySeed] = useState(315);
   const [hostPin, setHostPin] = useState('1234');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdRoom, setCreatedRoom] = useState<Room | null>(null);
   const [createdPin, setCreatedPin] = useState<string | null>(null);
+  const [createdCode, setCreatedCode] = useState<string | null>(null);
   const [recentRooms, setRecentRooms] = useState<Room[]>([]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -79,7 +83,7 @@ export default function Studio() {
     if (!unlocked) return;
 
     if (!isSupabaseConfigured) {
-      setRecentRooms(listDemoRooms().slice(0, 6));
+      setRecentRooms(listDemoRooms().slice(0, 8));
       return;
     }
 
@@ -87,9 +91,9 @@ export default function Studio() {
     const fetchRooms = async () => {
       const { data, error: fetchErr } = await supabase
         .from('rooms_public')
-        .select('id, slug, title, stream_url, base_offset, is_live, pinned_banner, created_at')
+        .select('*')
         .order('created_at', { ascending: false })
-        .limit(6);
+        .limit(8);
 
       if (!fetchErr && data && active) {
         setRecentRooms(data as Room[]);
@@ -142,8 +146,10 @@ export default function Studio() {
     const cleanTitle = title.trim().slice(0, 120);
     const cleanSlug = slugify(slug || cleanTitle).slice(0, 64);
     const cleanPin = hostPin.trim();
+    const cleanAccessCode = accessCode.trim().slice(0, 24);
     const rawStream = streamUrl.trim();
     const safeStream = rawStream ? sanitizeHttpsUrl(rawStream) : null;
+    const parsedSchedule = scheduledAt ? new Date(scheduledAt).toISOString() : null;
 
     if (!cleanTitle) {
       setError('Enter a meeting title.');
@@ -173,6 +179,8 @@ export default function Studio() {
       base_offset: safeSeed,
       host_pin: cleanPin,
       is_live: true,
+      scheduled_at: parsedSchedule,
+      access_code: cleanAccessCode || null,
     };
 
     if (!isSupabaseConfigured) {
@@ -183,22 +191,27 @@ export default function Studio() {
       }
       setCreatedRoom(result.data);
       setCreatedPin(cleanPin);
+      setCreatedCode(cleanAccessCode || null);
       setTitle('');
       setSlug('');
       setSlugEdited(false);
       setStreamUrl('');
+      setScheduledAt('');
+      setAccessCode('');
       setCapacitySeed(315);
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const { data, error: insertError } = await supabase.rpc('create_room', {
+      const { data, error: insertError } = await supabase.rpc('create_room_v2', {
         p_slug: cleanSlug,
         p_title: cleanTitle,
         p_stream_url: safeStream,
         p_base_offset: safeSeed,
         p_host_pin: cleanPin,
+        p_scheduled_at: parsedSchedule,
+        p_access_code: cleanAccessCode || null,
       });
 
       if (insertError) {
@@ -220,10 +233,13 @@ export default function Studio() {
 
       setCreatedRoom(created);
       setCreatedPin(cleanPin);
+      setCreatedCode(cleanAccessCode || null);
       setTitle('');
       setSlug('');
       setSlugEdited(false);
       setStreamUrl('');
+      setScheduledAt('');
+      setAccessCode('');
       setCapacitySeed(315);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create meeting room.');
@@ -338,12 +354,12 @@ export default function Studio() {
         {!isSupabaseConfigured && (
           <div className="rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/25 px-4 py-3 text-xs text-[#EF4444]">
             Supabase build variables (<code>VITE_SUPABASE_URL</code> and{' '}
-            <code>VITE_SUPABASE_ANON_KEY</code>) were not present during build. Rooms created right
-            now are saved only in this browser and will not open on phones or other devices. Add
-            them under Cloudflare <strong>Settings &rarr; Build &rarr; Variables and secrets</strong>{' '}
-            and redeploy.
+            <code>VITE_SUPABASE_ANON_KEY</code>) were not present during build. Add them under
+            Cloudflare <strong>Settings &rarr; Build &rarr; Variables and secrets</strong> and
+            redeploy.
           </div>
         )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Room Creator */}
           <section className="lg:col-span-7 rounded-2xl bg-[#141619] border border-white/[0.08] p-5 sm:p-6">
@@ -351,13 +367,15 @@ export default function Studio() {
               <div className="w-8 h-8 rounded-lg bg-[#1C1F24] border border-white/[0.08] text-[#F8FAFC] flex items-center justify-center shrink-0">
                 <Plus className="w-4 h-4" strokeWidth={1.75} />
               </div>
-              <h1 className="text-base font-semibold tracking-[-0.02em]">Create Meeting Room</h1>
+              <h1 className="text-base font-semibold tracking-[-0.02em]">
+                Create or Schedule Class / Meeting
+              </h1>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label htmlFor="room-title" className="block text-xs font-medium text-[#94A3B8] mb-1.5">
-                  Meeting Title
+                  Session Title
                 </label>
                 <input
                   id="room-title"
@@ -366,7 +384,7 @@ export default function Studio() {
                   maxLength={120}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Executive Briefing"
+                  placeholder="Physics Live Class — Lecture 04"
                   className="w-full min-h-[44px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors duration-150 ease-out"
                 />
               </div>
@@ -389,7 +407,7 @@ export default function Studio() {
                       setSlugEdited(true);
                       setSlug(slugify(e.target.value));
                     }}
-                    placeholder="vip-session"
+                    placeholder="physics-lec-04"
                     className="w-full min-w-0 h-11 bg-transparent px-3 text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none"
                   />
                 </div>
@@ -397,7 +415,7 @@ export default function Studio() {
 
               <div>
                 <label htmlFor="stream-url" className="block text-xs font-medium text-[#94A3B8] mb-1.5">
-                  Video Stream URL
+                  Video Stream URL (Optional — YouTube Live / HLS .m3u8)
                 </label>
                 <div className="relative">
                   <Radio
@@ -412,6 +430,48 @@ export default function Studio() {
                     placeholder="https://stream.example.com/live/master.m3u8"
                     className="w-full min-h-[44px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] pl-10 pr-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors duration-150 ease-out"
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="scheduled-at" className="block text-xs font-medium text-[#94A3B8] mb-1.5">
+                    Schedule Time (Optional)
+                  </label>
+                  <div className="relative">
+                    <Calendar
+                      className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      strokeWidth={1.75}
+                    />
+                    <input
+                      id="scheduled-at"
+                      type="datetime-local"
+                      value={scheduledAt}
+                      onChange={(e) => setScheduledAt(e.target.value)}
+                      className="w-full min-h-[44px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] pl-10 pr-3 py-2.5 text-xs text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors duration-150 ease-out [color-scheme:dark]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="access-code" className="block text-xs font-medium text-[#94A3B8] mb-1.5">
+                    Student Passcode (Optional)
+                  </label>
+                  <div className="relative">
+                    <Lock
+                      className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2"
+                      strokeWidth={1.75}
+                    />
+                    <input
+                      id="access-code"
+                      type="text"
+                      maxLength={24}
+                      value={accessCode}
+                      onChange={(e) => setAccessCode(e.target.value)}
+                      placeholder="Leave empty for open link"
+                      className="w-full min-h-[44px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] pl-10 pr-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors duration-150 ease-out"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -439,7 +499,7 @@ export default function Studio() {
 
                 <div>
                   <label htmlFor="host-pin" className="block text-xs font-medium text-[#94A3B8] mb-1.5">
-                    Room Host PIN
+                    4-Digit Host PIN
                   </label>
                   <div className="relative">
                     <KeyRound
@@ -483,21 +543,28 @@ export default function Studio() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#10B981]">
                     <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
-                    Room Created
+                    Room Ready
                   </span>
-                  {createdPin && (
-                    <span className="text-xs text-[#94A3B8] tabular-nums">PIN {createdPin}</span>
-                  )}
+                  <div className="flex items-center gap-2 text-xs text-[#94A3B8] tabular-nums">
+                    {createdPin && <span>Host PIN: {createdPin}</span>}
+                  </div>
                 </div>
 
-                <h2 className="text-sm font-semibold tracking-[-0.02em] break-words">
-                  {createdRoom.title}
-                </h2>
+                <div>
+                  <h2 className="text-sm font-semibold tracking-[-0.02em] break-words">
+                    {createdRoom.title}
+                  </h2>
+                  {createdCode && (
+                    <p className="text-xs text-[#94A3B8] mt-1 tabular-nums">
+                      Student Passcode: <span className="text-[#F8FAFC] font-medium">{createdCode}</span>
+                    </p>
+                  )}
+                </div>
 
                 <div className="space-y-1.5">
                   <span className="text-[11px] font-medium text-[#94A3B8] flex items-center gap-1.5">
                     <Link2 className="w-3.5 h-3.5 text-[#64748B]" strokeWidth={1.75} />
-                    Attendee Link
+                    Student / Attendee Link
                   </span>
                   <div className="flex items-center gap-2">
                     <input
@@ -523,7 +590,7 @@ export default function Studio() {
                 <div className="space-y-1.5">
                   <span className="text-[11px] font-medium text-[#94A3B8] flex items-center gap-1.5">
                     <Shield className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.75} />
-                    Host Link
+                    Teacher / Host Dashboard Link
                   </span>
                   <div className="flex items-center gap-2">
                     <input
@@ -580,7 +647,14 @@ export default function Studio() {
                       className="rounded-xl bg-[#0B0C0E] border border-white/[0.06] p-3 flex items-center justify-between gap-2.5"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-medium text-[#F8FAFC] truncate">{rm.title}</p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-xs font-medium text-[#F8FAFC] truncate">{rm.title}</p>
+                          {rm.ended_at && (
+                            <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-white/[0.06] text-[#64748B] shrink-0">
+                              Ended
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-[#64748B] truncate">/meet/{rm.slug}</p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
