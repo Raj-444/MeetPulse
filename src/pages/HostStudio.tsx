@@ -6,6 +6,8 @@ import {
   Check,
   Dices,
   ExternalLink,
+  Flame,
+  Heart,
   KeyRound,
   Loader2,
   Lock,
@@ -14,6 +16,7 @@ import {
   Send,
   Shield,
   Sparkles,
+  ThumbsUp,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -39,11 +42,11 @@ import { useSyncedViewers } from '../hooks/useSyncedViewers';
 import { getSuggestedDisplayName } from '../utils/rosterDirectory';
 import { sanitizeHttpsUrl } from '../utils/urlValidation';
 
-const STORM_EMOJIS = [
-  { emoji: '👏', label: 'Applause' },
-  { emoji: '❤️', label: 'Love' },
-  { emoji: '🔥', label: 'Fire' },
-  { emoji: '👍', label: 'Thumbs Up' },
+const STORM_REACTIONS = [
+  { emoji: '👏', label: 'Applause', Icon: Sparkles },
+  { emoji: '❤️', label: 'Love', Icon: Heart },
+  { emoji: '🔥', label: 'Energy', Icon: Flame },
+  { emoji: '👍', label: 'Approve', Icon: ThumbsUp },
 ];
 
 export default function HostStudio() {
@@ -175,7 +178,7 @@ export default function HostStudio() {
     };
   }, [slug]);
 
-  // Connect to room's Realtime channel once unlocked (or local BroadcastChannel in Demo Mode)
+  // Connect to room's Realtime channel once unlocked
   useEffect(() => {
     if (!unlocked || !room) return;
 
@@ -254,7 +257,7 @@ export default function HostStudio() {
 
     const cleanPin = pinInput.trim();
     if (!/^\d{4}$/.test(cleanPin)) {
-      setPinError('Please enter a 4-digit Host PIN.');
+      setPinError('Enter a 4-digit Host PIN.');
       return;
     }
 
@@ -264,7 +267,7 @@ export default function HostStudio() {
         setUnlocked(true);
         setPinError(null);
       } else {
-        setPinError('Incorrect Host PIN. Please try again.');
+        setPinError('Incorrect Host PIN.');
       }
       return;
     }
@@ -278,7 +281,7 @@ export default function HostStudio() {
       });
 
       if (error) {
-        setPinError('Could not verify PIN right now. Please try again.');
+        setPinError('Verification failed. Try again.');
         return;
       }
 
@@ -286,7 +289,7 @@ export default function HostStudio() {
         verifiedPinRef.current = cleanPin;
         setUnlocked(true);
       } else {
-        setPinError('Incorrect Host PIN. Please try again.');
+        setPinError('Incorrect Host PIN.');
       }
     } finally {
       setVerifyingPin(false);
@@ -378,9 +381,9 @@ export default function HostStudio() {
     }
   };
 
-  const triggerReactionStorm = async (emoji: string) => {
+  const triggerReactionStorm = async (emoji: string, label: string) => {
     if (!room) return;
-    const burstCount = 3 + Math.floor(Math.random() * 4); // 3..6 floating emojis
+    const burstCount = 3 + Math.floor(Math.random() * 4);
     const payload: ReactionBroadcastPayload = {
       emoji,
       count: burstCount,
@@ -397,13 +400,13 @@ export default function HostStudio() {
     } else {
       return;
     }
-    setStormFeedback(`Sent ${burstCount}× ${emoji} wave to all attendees`);
+    setStormFeedback(`Sent ${burstCount} ${label.toLowerCase()} reactions`);
     window.setTimeout(() => setStormFeedback(null), 2000);
   };
 
   const triggerMixedStorm = async () => {
     if (!room) return;
-    for (const item of STORM_EMOJIS) {
+    for (const item of STORM_REACTIONS) {
       const payload: ReactionBroadcastPayload = {
         emoji: item.emoji,
         count: 2,
@@ -419,7 +422,7 @@ export default function HostStudio() {
         });
       }
     }
-    setStormFeedback('Sent mixed emoji storm to all attendees');
+    setStormFeedback('Sent mixed reaction wave');
     window.setTimeout(() => setStormFeedback(null), 2000);
   };
 
@@ -433,7 +436,7 @@ export default function HostStudio() {
     const rawCtaUrl = bannerCtaUrl.trim();
     const safeCtaUrl = rawCtaUrl ? sanitizeHttpsUrl(rawCtaUrl) : null;
     if (rawCtaUrl && !safeCtaUrl) {
-      setBannerError('Target URL must be a valid https:// link.');
+      setBannerError('Target URL must start with https://');
       return;
     }
 
@@ -452,7 +455,7 @@ export default function HostStudio() {
       setSavingBanner(false);
       if (updated) {
         setRoom(updated);
-        setBannerStatus('Pinned banner is now live for all attendees.');
+        setBannerStatus('Pinned banner published.');
         window.setTimeout(() => setBannerStatus(null), 2500);
       }
       return;
@@ -469,7 +472,7 @@ export default function HostStudio() {
     const updated = Array.isArray(data) ? (data[0] as Room | undefined) : (data as Room | null);
     if (!error && updated) {
       setRoom(updated);
-      setBannerStatus('Pinned banner is now live for all attendees.');
+      setBannerStatus('Pinned banner published.');
       window.setTimeout(() => setBannerStatus(null), 2500);
     } else if (error) {
       setBannerError(error.message);
@@ -515,26 +518,26 @@ export default function HostStudio() {
 
   if (loading) {
     return (
-      <div className="min-h-[100dvh] bg-[#111315] text-[#f8fafc] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 text-[#10b981] animate-spin" />
-        <p className="text-sm text-[#94a3b8]">Loading Host Studio...</p>
+      <div className="min-h-[100dvh] bg-[#0B0C0E] text-[#F8FAFC] flex flex-col items-center justify-center gap-3">
+        <Loader2 className="w-6 h-6 text-[#94A3B8] animate-spin" strokeWidth={1.75} />
+        <p className="text-xs text-[#64748B]">Loading studio...</p>
       </div>
     );
   }
 
   if (loadError || !room) {
     return (
-      <div className="min-h-[100dvh] bg-[#111315] text-[#f8fafc] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[#1e2024] border border-[#2c2f36] rounded-2xl p-6 text-center space-y-4">
-          <Shield className="w-10 h-10 text-[#ef4444] mx-auto" />
-          <h1 className="text-lg font-semibold">Host Studio Unavailable</h1>
-          <p className="text-sm text-[#94a3b8]">{loadError ?? 'Room not found.'}</p>
+      <div className="min-h-[100dvh] bg-[#0B0C0E] text-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="max-w-sm w-full rounded-2xl bg-[#141619] border border-white/[0.08] p-6 text-center space-y-4">
+          <Shield className="w-8 h-8 text-[#EF4444] mx-auto" strokeWidth={1.75} />
+          <h1 className="text-base font-semibold tracking-[-0.02em]">Host Studio Unavailable</h1>
+          <p className="text-xs text-[#94A3B8]">{loadError ?? 'Room not found.'}</p>
           <Link
-            to="/"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#3b82f6] hover:bg-blue-500 text-white text-sm font-medium px-4 py-2.5 transition-colors"
+            to="/studio"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-[#F8FAFC] text-xs font-medium px-4 py-2.5 transition-colors duration-150 ease-out"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Home</span>
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+            <span>Back to Studio</span>
           </Link>
         </div>
       </div>
@@ -544,23 +547,26 @@ export default function HostStudio() {
   // PIN Gate Screen
   if (!unlocked) {
     return (
-      <div className="min-h-[100dvh] bg-[#111315] text-[#f8fafc] flex items-center justify-center p-4">
-        <div className="w-full max-w-sm bg-[#1e2024] border border-[#2c2f36] rounded-2xl p-6 shadow-2xl space-y-5">
+      <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#0B0C0E] text-[#F8FAFC] flex items-center justify-center p-4">
+        <div className="w-full max-w-sm rounded-2xl bg-[#141619]/80 backdrop-blur-xl border border-white/[0.08] p-6 space-y-5">
           <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-[#10b981]/15 border border-[#10b981]/35 text-[#10b981] flex items-center justify-center mx-auto">
-              <Lock className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-[#1C1F24] border border-white/[0.08] text-[#10B981] flex items-center justify-center mx-auto">
+              <Lock className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <h1 className="text-lg font-semibold">Secret Host Studio</h1>
-            <p className="text-xs text-[#94a3b8] truncate">{room.title}</p>
+            <h1 className="text-lg font-semibold tracking-[-0.02em]">Host Studio</h1>
+            <p className="text-xs text-[#94A3B8] truncate">{room.title}</p>
           </div>
 
           <form onSubmit={handleUnlock} className="space-y-4">
             <div>
-              <label htmlFor="pin-input" className="block text-xs font-medium text-[#94a3b8] mb-1.5">
-                Enter 4-Digit Host PIN
+              <label htmlFor="pin-input" className="block text-xs font-medium text-[#94A3B8] mb-1.5">
+                4-Digit Host PIN
               </label>
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-[#94a3b8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <KeyRound
+                  className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2"
+                  strokeWidth={1.75}
+                />
                 <input
                   id="pin-input"
                   type="password"
@@ -573,13 +579,13 @@ export default function HostStudio() {
                     setPinError(null);
                   }}
                   placeholder="••••"
-                  className="w-full rounded-xl bg-[#111315] border border-[#2c2f36] pl-10 pr-4 py-3 text-center text-lg tracking-[0.5em] tabular-nums text-[#f8fafc] focus:outline-none focus:border-[#10b981] transition-colors"
+                  className="w-full min-h-[44px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] pl-10 pr-4 py-2.5 text-center text-lg tracking-[0.5em] tabular-nums text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors duration-150 ease-out"
                 />
               </div>
             </div>
 
             {pinError && (
-              <p className="text-xs text-red-400 bg-[#ef4444]/10 border border-[#ef4444]/30 rounded-lg px-3 py-2 text-center">
+              <p className="text-xs text-[#EF4444] bg-[#EF4444]/10 border border-[#EF4444]/20 rounded-xl px-3 py-2 text-center">
                 {pinError}
               </p>
             )}
@@ -587,14 +593,17 @@ export default function HostStudio() {
             <button
               type="submit"
               disabled={verifyingPin}
-              className="w-full rounded-xl bg-[#10b981] hover:bg-emerald-400 disabled:opacity-60 text-[#052e16] font-semibold py-3 text-sm transition-colors"
+              className="w-full min-h-[44px] rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 text-[#052E16] font-semibold py-2.5 text-sm transition-all duration-150 ease-out active:scale-[0.98]"
             >
-              {verifyingPin ? 'Verifying PIN...' : 'Unlock Control Studio'}
+              {verifyingPin ? 'Verifying...' : 'Unlock Studio'}
             </button>
           </form>
 
           <div className="text-center">
-            <Link to="/studio" className="text-xs text-[#94a3b8] hover:text-white transition-colors">
+            <Link
+              to="/studio"
+              className="text-xs text-[#64748B] hover:text-[#94A3B8] transition-colors duration-150 ease-out"
+            >
               Return to Studio
             </Link>
           </div>
@@ -604,71 +613,65 @@ export default function HostStudio() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#111315] text-[#f8fafc] pb-12">
+    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#0B0C0E] text-[#F8FAFC] pb-12">
       {/* Header */}
-      <header className="sticky top-0 z-20 border-b border-[#2c2f36] bg-[#111315]/95 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#10b981]/15 border border-[#10b981]/35 text-[#10b981] flex items-center justify-center shrink-0">
-              <Shield className="w-5 h-5" />
+      <header className="sticky top-0 z-20 h-14 border-b border-white/[0.08] bg-[#0B0C0E]/90 backdrop-blur-xl">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#141619] border border-white/[0.08] text-[#10B981] flex items-center justify-center shrink-0">
+              <Shield className="w-4 h-4" strokeWidth={1.75} />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-semibold truncate">{room.title}</h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#10b981]/15 text-[#10b981]">
-                  Host Studio
-                </span>
-              </div>
-              <p className="text-xs text-[#94a3b8] truncate">/meet/{room.slug}</p>
+              <h1 className="text-sm font-semibold tracking-[-0.02em] truncate">{room.title}</h1>
+              <p className="text-[11px] text-[#64748B] truncate">/meet/{room.slug}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1.5 rounded-full bg-[#1e2024] border border-[#2c2f36] px-3 py-1.5">
-              <Users className="w-3.5 h-3.5 text-[#10b981]" />
-              <span className="text-xs font-bold tabular-nums">{syncedCount}</span>
-              <span className="text-[11px] text-[#94a3b8] hidden sm:inline">live</span>
+            <div className="flex items-center gap-1.5 rounded-full bg-[#141619] border border-white/[0.08] px-3 py-1">
+              <Users className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.75} />
+              <span className="text-xs font-semibold tabular-nums">{syncedCount}</span>
             </div>
             <Link
               to={`/meet/${room.slug}`}
               target="_blank"
-              className="rounded-xl bg-[#2c2f36] hover:bg-[#383c45] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors"
+              className="h-8 rounded-lg bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] px-3 text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 ease-out"
             >
-              <span className="hidden sm:inline">Attendee View</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Room</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[#94A3B8]" strokeWidth={1.75} />
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Viewer Count Controller + Reaction Storm */}
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column */}
         <div className="lg:col-span-6 space-y-6">
-          {/* 1. Live Viewer Count Controller */}
-          <section className="bg-[#1e2024] border border-[#2c2f36] rounded-2xl p-5 space-y-4">
+          {/* 1. Live Audience Control */}
+          <section className="rounded-2xl bg-[#141619] border border-white/[0.08] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#3b82f6]" />
-                <h2 className="text-sm font-semibold">Live Viewer Count Controller</h2>
+                <Users className="w-4 h-4 text-[#94A3B8]" strokeWidth={1.75} />
+                <h2 className="text-sm font-semibold tracking-[-0.02em]">Audience Capacity</h2>
               </div>
               {offsetSaved && (
-                <span className="inline-flex items-center gap-1 text-xs text-[#10b981]">
-                  <Check className="w-3.5 h-3.5" />
+                <span className="inline-flex items-center gap-1 text-xs text-[#10B981]">
+                  <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
                   Synced
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#111315] border border-[#2c2f36] p-3">
-                <p className="text-[11px] text-[#94a3b8]">Displayed to Attendees</p>
-                <p className="text-2xl font-bold tabular-nums text-[#f8fafc] mt-0.5">
+              <div className="rounded-xl bg-[#0B0C0E] border border-white/[0.06] p-3">
+                <p className="text-[11px] text-[#64748B]">Displayed</p>
+                <p className="text-2xl font-semibold tabular-nums text-[#F8FAFC] mt-0.5">
                   {syncedCount}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#111315] border border-[#2c2f36] p-3">
-                <p className="text-[11px] text-[#94a3b8]">Base Offset (DB)</p>
-                <p className="text-2xl font-bold tabular-nums text-[#3b82f6] mt-0.5">
+              <div className="rounded-xl bg-[#0B0C0E] border border-white/[0.06] p-3">
+                <p className="text-[11px] text-[#64748B]">Capacity Seed</p>
+                <p className="text-2xl font-semibold tabular-nums text-[#2563EB] mt-0.5">
                   {offsetDraft}
                 </p>
               </div>
@@ -684,10 +687,10 @@ export default function HostStudio() {
                 onChange={(e) => setOffsetDraft(Number(e.target.value))}
                 onMouseUp={() => void persistBaseOffset(offsetDraft)}
                 onTouchEnd={() => void persistBaseOffset(offsetDraft)}
-                className="w-full accent-[#3b82f6] cursor-pointer"
-                aria-label="Viewer base offset slider"
+                className="w-full accent-[#2563EB] cursor-pointer"
+                aria-label="Capacity seed slider"
               />
-              <div className="flex justify-between text-[11px] text-[#94a3b8] tabular-nums">
+              <div className="flex justify-between text-[11px] text-[#64748B] tabular-nums">
                 <span>50</span>
                 <span>500</span>
                 <span>1000</span>
@@ -699,7 +702,7 @@ export default function HostStudio() {
                 type="button"
                 disabled={savingOffset}
                 onClick={() => void persistBaseOffset(offsetDraft - 5)}
-                className="flex-1 rounded-xl bg-[#2c2f36] hover:bg-[#383c45] py-2 text-xs font-semibold tabular-nums transition-colors"
+                className="flex-1 min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] text-xs font-medium tabular-nums transition-all duration-150 ease-out active:scale-[0.98]"
               >
                 -5
               </button>
@@ -707,7 +710,7 @@ export default function HostStudio() {
                 type="button"
                 disabled={savingOffset}
                 onClick={() => void persistBaseOffset(offsetDraft + 5)}
-                className="flex-1 rounded-xl bg-[#2c2f36] hover:bg-[#383c45] py-2 text-xs font-semibold tabular-nums transition-colors"
+                className="flex-1 min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] text-xs font-medium tabular-nums transition-all duration-150 ease-out active:scale-[0.98]"
               >
                 +5
               </button>
@@ -715,33 +718,33 @@ export default function HostStudio() {
                 type="button"
                 disabled={savingOffset}
                 onClick={() => void persistBaseOffset(offsetDraft + 10)}
-                className="flex-1 rounded-xl bg-[#3b82f6]/20 hover:bg-[#3b82f6]/30 border border-[#3b82f6]/40 text-[#3b82f6] py-2 text-xs font-semibold tabular-nums transition-colors"
+                className="flex-1 min-h-[40px] rounded-xl bg-[#2563EB]/15 hover:bg-[#2563EB]/25 border border-[#2563EB]/30 text-[#60A5FA] text-xs font-medium tabular-nums transition-all duration-150 ease-out active:scale-[0.98]"
               >
                 +10
               </button>
             </div>
           </section>
 
-          {/* 2. Reaction Storm */}
-          <section className="bg-[#1e2024] border border-[#2c2f36] rounded-2xl p-5 space-y-4">
+          {/* 2. Reaction Wave */}
+          <section className="rounded-2xl bg-[#141619] border border-white/[0.08] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400" />
-                <h2 className="text-sm font-semibold">Reaction Storm</h2>
+                <Sparkles className="w-4 h-4 text-[#94A3B8]" strokeWidth={1.75} />
+                <h2 className="text-sm font-semibold tracking-[-0.02em]">Reaction Wave</h2>
               </div>
-              <span className="text-[11px] text-[#94a3b8]">Broadcasts 3–6 emojis live</span>
+              <span className="text-[11px] text-[#64748B]">Live broadcast</span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {STORM_EMOJIS.map((item) => (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {STORM_REACTIONS.map(({ emoji, label, Icon }) => (
                 <button
-                  key={item.emoji}
+                  key={label}
                   type="button"
-                  onClick={() => void triggerReactionStorm(item.emoji)}
-                  className="rounded-xl bg-[#111315] hover:bg-[#2c2f36] border border-[#2c2f36] py-3 flex flex-col items-center gap-1 transition-all active:scale-95"
+                  onClick={() => void triggerReactionStorm(emoji, label)}
+                  className="min-h-[56px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] py-2.5 flex flex-col items-center justify-center gap-1 transition-all duration-150 ease-out active:scale-[0.98]"
                 >
-                  <span className="text-2xl">{item.emoji}</span>
-                  <span className="text-[11px] text-[#94a3b8]">{item.label}</span>
+                  <Icon className="w-4 h-4 text-[#F8FAFC]" strokeWidth={1.75} />
+                  <span className="text-[11px] text-[#94A3B8]">{label}</span>
                 </button>
               ))}
             </div>
@@ -749,62 +752,64 @@ export default function HostStudio() {
             <button
               type="button"
               onClick={() => void triggerMixedStorm()}
-              className="w-full rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-xs font-semibold py-2.5 transition-colors"
+              className="w-full min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] text-[#F8FAFC] text-xs font-medium transition-all duration-150 ease-out active:scale-[0.98]"
             >
-              Trigger Mixed Reaction Wave (👏 ❤️ 🔥 👍)
+              Send Mixed Wave
             </button>
 
             {stormFeedback && (
-              <p className="text-xs text-[#10b981] text-center">{stormFeedback}</p>
+              <p className="text-xs text-[#10B981] text-center">{stormFeedback}</p>
             )}
           </section>
 
-          {/* 3. Pinned Offer Broadcaster */}
-          <section className="bg-[#1e2024] border border-[#2c2f36] rounded-2xl p-5 space-y-4">
+          {/* 3. Pinned Banner */}
+          <section className="rounded-2xl bg-[#141619] border border-white/[0.08] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Megaphone className="w-4 h-4 text-[#10b981]" />
-                <h2 className="text-sm font-semibold">Pinned Offer Broadcaster</h2>
+                <Megaphone className="w-4 h-4 text-[#10B981]" strokeWidth={1.75} />
+                <h2 className="text-sm font-semibold tracking-[-0.02em]">Pinned Announcement</h2>
               </div>
               {room.pinned_banner && (
-                <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-[#10b981]/15 text-[#10b981]">
-                  Active
+                <span className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981]">
+                  Live
                 </span>
               )}
             </div>
 
             <form onSubmit={handlePublishBanner} className="space-y-3">
               <div>
-                <label htmlFor="banner-text" className="block text-xs text-[#94a3b8] mb-1">
-                  Offer / Announcement Text *
+                <label htmlFor="banner-text" className="block text-xs text-[#94A3B8] mb-1">
+                  Announcement Text
                 </label>
                 <textarea
                   id="banner-text"
                   rows={2}
                   required
+                  maxLength={280}
                   value={bannerText}
                   onChange={(e) => setBannerText(e.target.value)}
-                  placeholder="🔥 Early-bird VIP access closes in 15 minutes — claim 40% off now!"
-                  className="w-full rounded-xl bg-[#111315] border border-[#2c2f36] px-3 py-2 text-xs text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:border-[#10b981] resize-none"
+                  placeholder="Share a live announcement or offer..."
+                  className="w-full rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 resize-none transition-colors duration-150 ease-out"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="banner-cta" className="block text-xs text-[#94a3b8] mb-1">
-                    CTA Button Label
+                  <label htmlFor="banner-cta" className="block text-xs text-[#94A3B8] mb-1">
+                    Button Label
                   </label>
                   <input
                     id="banner-cta"
                     type="text"
+                    maxLength={40}
                     value={bannerCtaLabel}
                     onChange={(e) => setBannerCtaLabel(e.target.value)}
-                    placeholder="Claim Offer"
-                    className="w-full rounded-xl bg-[#111315] border border-[#2c2f36] px-3 py-2 text-xs text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:border-[#10b981]"
+                    placeholder="Learn More"
+                    className="w-full min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors duration-150 ease-out"
                   />
                 </div>
                 <div>
-                  <label htmlFor="banner-url" className="block text-xs text-[#94a3b8] mb-1">
+                  <label htmlFor="banner-url" className="block text-xs text-[#94A3B8] mb-1">
                     Target URL
                   </label>
                   <input
@@ -813,7 +818,7 @@ export default function HostStudio() {
                     value={bannerCtaUrl}
                     onChange={(e) => setBannerCtaUrl(e.target.value)}
                     placeholder="https://yourdomain.com/offer"
-                    className="w-full rounded-xl bg-[#111315] border border-[#2c2f36] px-3 py-2 text-xs text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:border-[#10b981]"
+                    className="w-full min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors duration-150 ease-out"
                   />
                 </div>
               </div>
@@ -822,43 +827,42 @@ export default function HostStudio() {
                 <button
                   type="submit"
                   disabled={savingBanner || !bannerText.trim()}
-                  className="flex-1 rounded-xl bg-[#10b981] hover:bg-emerald-400 disabled:opacity-50 text-[#052e16] font-semibold text-xs py-2.5 transition-colors"
+                  className="flex-1 min-h-[40px] rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-40 text-[#052E16] font-semibold text-xs transition-all duration-150 ease-out active:scale-[0.98]"
                 >
-                  {room.pinned_banner ? 'Update Live Banner' : 'Publish Pinned Banner'}
+                  {room.pinned_banner ? 'Update Banner' : 'Publish Banner'}
                 </button>
                 {room.pinned_banner && (
                   <button
                     type="button"
                     disabled={savingBanner}
                     onClick={() => void handleClearBanner()}
-                    className="rounded-xl bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/35 text-red-400 px-3.5 py-2.5 text-xs font-medium flex items-center gap-1.5 transition-colors"
+                    className="min-h-[40px] rounded-xl bg-[#EF4444]/10 hover:bg-[#EF4444]/20 border border-[#EF4444]/25 text-[#EF4444] px-3.5 text-xs font-medium flex items-center gap-1.5 transition-all duration-150 ease-out active:scale-[0.98]"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Clear</span>
                   </button>
                 )}
               </div>
 
               {bannerError && (
-                <p className="text-xs text-red-400 bg-[#ef4444]/10 border border-[#ef4444]/30 rounded-lg px-3 py-2">
+                <p className="text-xs text-[#EF4444] bg-[#EF4444]/10 border border-[#EF4444]/20 rounded-xl px-3 py-2">
                   {bannerError}
                 </p>
               )}
-              {bannerStatus && <p className="text-xs text-[#10b981]">{bannerStatus}</p>}
+              {bannerStatus && <p className="text-xs text-[#10B981]">{bannerStatus}</p>}
             </form>
           </section>
         </div>
 
-        {/* Right Column: Live Chat Composer + Live Chat Monitor */}
+        {/* Right Column */}
         <div className="lg:col-span-6 space-y-6">
-          <section className="bg-[#1e2024] border border-[#2c2f36] rounded-2xl p-5 space-y-4">
+          <section className="rounded-2xl bg-[#141619] border border-white/[0.08] p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <MessageSquarePlus className="w-4 h-4 text-[#3b82f6]" />
-              <h2 className="text-sm font-semibold">Live Chat Composer</h2>
+              <MessageSquarePlus className="w-4 h-4 text-[#94A3B8]" strokeWidth={1.75} />
+              <h2 className="text-sm font-semibold tracking-[-0.02em]">Live Chat Composer</h2>
             </div>
 
             <form onSubmit={handleSendStudioMessage} className="space-y-3.5">
-              {/* Role Selector */}
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -868,10 +872,10 @@ export default function HostStudio() {
                       setSenderName(getSuggestedDisplayName());
                     }
                   }}
-                  className={`rounded-xl py-2 text-xs font-semibold border transition-colors ${
+                  className={`min-h-[38px] rounded-xl text-xs font-medium border transition-colors duration-150 ease-out ${
                     senderRole === 'attendee'
-                      ? 'bg-[#3b82f6]/15 border-[#3b82f6] text-[#3b82f6]'
-                      : 'bg-[#111315] border-[#2c2f36] text-[#94a3b8]'
+                      ? 'bg-[#2563EB]/15 border-[#2563EB]/40 text-[#60A5FA]'
+                      : 'bg-[#1C1F24] border-white/[0.08] text-[#94A3B8] hover:bg-[#23272E]'
                   }`}
                 >
                   Attendee
@@ -882,19 +886,18 @@ export default function HostStudio() {
                     setSenderRole('host');
                     setSenderName('Meeting Host');
                   }}
-                  className={`rounded-xl py-2 text-xs font-semibold border transition-colors ${
+                  className={`min-h-[38px] rounded-xl text-xs font-medium border transition-colors duration-150 ease-out ${
                     senderRole === 'host'
-                      ? 'bg-[#10b981]/15 border-[#10b981] text-[#10b981]'
-                      : 'bg-[#111315] border-[#2c2f36] text-[#94a3b8]'
+                      ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
+                      : 'bg-[#1C1F24] border-white/[0.08] text-[#94A3B8] hover:bg-[#23272E]'
                   }`}
                 >
-                  Host (Emerald Badge)
+                  Host
                 </button>
               </div>
 
-              {/* Sender Name + Random Generator */}
               <div>
-                <label htmlFor="studio-sender" className="block text-xs text-[#94a3b8] mb-1">
+                <label htmlFor="studio-sender" className="block text-xs text-[#94A3B8] mb-1">
                   Sender Name
                 </label>
                 <div className="flex items-center gap-2">
@@ -905,8 +908,8 @@ export default function HostStudio() {
                     maxLength={60}
                     value={senderName}
                     onChange={(e) => setSenderName(e.target.value)}
-                    placeholder="e.g. Rahat Chowdhury"
-                    className="flex-1 rounded-xl bg-[#111315] border border-[#2c2f36] px-3 py-2 text-xs text-[#f8fafc] focus:outline-none focus:border-[#3b82f6]"
+                    placeholder="Display name"
+                    className="flex-1 min-w-0 min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] px-3 py-2 text-xs text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors duration-150 ease-out"
                   />
                   <button
                     type="button"
@@ -915,18 +918,17 @@ export default function HostStudio() {
                       setSenderName(getSuggestedDisplayName());
                     }}
                     title="Pick Suggested Name"
-                    className="rounded-xl bg-[#2c2f36] hover:bg-[#383c45] px-3 py-2 text-xs font-medium flex items-center gap-1.5 shrink-0 transition-colors"
+                    className="min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] px-3 text-xs font-medium flex items-center gap-1.5 shrink-0 transition-all duration-150 ease-out active:scale-[0.98]"
                   >
-                    <Dices className="w-3.5 h-3.5 text-[#3b82f6]" />
+                    <Dices className="w-3.5 h-3.5 text-[#94A3B8]" strokeWidth={1.75} />
                     <span>Random</span>
                   </button>
                 </div>
               </div>
 
-              {/* Message Text */}
               <div>
-                <label htmlFor="studio-message" className="block text-xs text-[#94a3b8] mb-1">
-                  Message Content
+                <label htmlFor="studio-message" className="block text-xs text-[#94A3B8] mb-1">
+                  Message
                 </label>
                 <textarea
                   id="studio-message"
@@ -935,63 +937,61 @@ export default function HostStudio() {
                   maxLength={400}
                   value={messageText}
                   onChange={(e) => setMessageText(e.target.value)}
-                  placeholder="This breakdown is super clear! Does this also work for beginners?"
-                  className="w-full rounded-xl bg-[#111315] border border-[#2c2f36] px-3 py-2 text-xs text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:border-[#3b82f6] resize-none"
+                  placeholder="Write a message to the live chat..."
+                  className="w-full rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 resize-none transition-colors duration-150 ease-out"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={sendingMsg || !messageText.trim()}
-                className="w-full rounded-xl bg-[#3b82f6] hover:bg-blue-500 disabled:opacity-50 text-white font-semibold text-xs py-2.5 flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full min-h-[40px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-40 text-[#F8FAFC] font-medium text-xs flex items-center justify-center gap-1.5 transition-all duration-150 ease-out active:scale-[0.98]"
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>{sendingMsg ? 'Sending...' : 'Push Message to Live Chat'}</span>
+                <Send className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>{sendingMsg ? 'Sending...' : 'Send to Chat'}</span>
               </button>
             </form>
           </section>
 
-          {/* Live Room Chat Feed Monitor */}
-          <section className="bg-[#1e2024] border border-[#2c2f36] rounded-2xl p-5 space-y-3">
+          {/* Live Room Chat Feed */}
+          <section className="rounded-2xl bg-[#141619] border border-white/[0.08] p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">Live Chat Feed</h3>
-              <span className="text-[11px] text-[#94a3b8] tabular-nums">
-                Last {recentMessages.length} messages
+              <h3 className="text-sm font-semibold tracking-[-0.02em]">Live Chat Feed</h3>
+              <span className="text-[11px] text-[#64748B] tabular-nums">
+                {recentMessages.length} recent
               </span>
             </div>
 
             <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
               {recentMessages.length === 0 ? (
-                <p className="text-xs text-[#94a3b8] text-center py-6">
-                  No chat messages yet in this room.
-                </p>
+                <p className="text-xs text-[#64748B] text-center py-6">No messages yet.</p>
               ) : (
                 recentMessages.map((msg) => (
                   <div
                     key={msg.id}
                     className={`rounded-xl px-3 py-2 text-xs ${
                       msg.sender_role === 'host'
-                        ? 'bg-[#10b981]/10 border-l-2 border-[#10b981]'
-                        : 'bg-[#111315] border border-[#2c2f36]/70'
+                        ? 'bg-[#10B981]/[0.07] border-l-2 border-[#10B981]'
+                        : 'bg-[#0B0C0E] border border-white/[0.06]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <span className="font-semibold text-[#f8fafc]">
-                        {msg.sender_name}
+                      <span className="font-medium text-[#F8FAFC] flex items-center gap-1.5 min-w-0">
+                        <span className="truncate">{msg.sender_name}</span>
                         {msg.sender_role === 'host' && (
-                          <span className="ml-1.5 text-[10px] uppercase px-1.5 py-0.5 rounded bg-[#10b981]/20 text-[#10b981]">
+                          <span className="text-[10px] font-medium uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] shrink-0">
                             Host
                           </span>
                         )}
                       </span>
-                      <span className="text-[10px] text-[#94a3b8] tabular-nums">
+                      <span className="text-[10px] text-[#64748B] tabular-nums shrink-0">
                         {new Date(msg.created_at).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
                       </span>
                     </div>
-                    <p className="text-[#f8fafc]/90 break-words">{msg.content}</p>
+                    <p className="text-[#94A3B8] break-words">{msg.content}</p>
                   </div>
                 ))
               )}

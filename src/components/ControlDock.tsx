@@ -2,17 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   CameraOff,
+  Flame,
   Hand,
+  Heart,
   MessageSquare,
   MicOff,
   PhoneOff,
   Smile,
+  Sparkles,
+  ThumbsUp,
   Users,
 } from 'lucide-react';
 
 export type ActivePanel = 'chat' | 'participants' | null;
 
-const REACTION_EMOJIS = ['👏', '❤️', '🔥', '👍'];
+const REACTIONS = [
+  { emoji: '👏', label: 'Applause', Icon: Sparkles },
+  { emoji: '❤️', label: 'Love', Icon: Heart },
+  { emoji: '🔥', label: 'Energy', Icon: Flame },
+  { emoji: '👍', label: 'Thumbs up', Icon: ThumbsUp },
+];
 
 interface ControlDockProps {
   cameraOn: boolean;
@@ -63,21 +72,21 @@ export default function ControlDock({
   };
 
   return (
-    <footer className="shrink-0 w-full px-3 pt-2 pb-safe lg:pb-3 flex items-center justify-center bg-[#111315]">
-      <div className="relative flex items-center justify-between sm:justify-center gap-1.5 sm:gap-2.5 w-full sm:w-auto bg-[#1e2024] border border-[#2c2f36] rounded-full px-2.5 sm:px-4 py-2 shadow-2xl">
-        {/* Mic (locked/muted by host) */}
+    <footer className="shrink-0 w-full px-3 py-2.5 flex items-center justify-center bg-[#0B0C0E]">
+      <div className="relative flex items-center justify-between sm:justify-center gap-1.5 sm:gap-2 w-full sm:w-auto max-w-md sm:max-w-none bg-[#141619]/80 backdrop-blur-xl border border-white/[0.08] rounded-full px-2 sm:px-3 py-1.5">
+        {/* Mic (muted by host) */}
         <div className="relative">
           <button
             type="button"
             onClick={handleMicClick}
             title="Muted by host"
             aria-label="Microphone muted by host"
-            className="min-w-[44px] min-h-[44px] rounded-full bg-[#2c2f36] text-[#ef4444] hover:bg-[#363a42] flex items-center justify-center transition-colors relative"
+            className="min-w-[44px] min-h-[44px] rounded-full bg-[#1C1F24] hover:bg-[#23272E] text-[#EF4444] flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
           >
-            <MicOff className="w-5 h-5" />
+            <MicOff className="w-[18px] h-[18px]" strokeWidth={1.75} />
           </button>
           {showMutedTip && (
-            <div className="absolute bottom-14 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#111315] border border-[#2c2f36] px-2.5 py-1.5 text-[11px] font-medium text-[#f8fafc] shadow-xl z-40">
+            <div className="absolute bottom-14 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#141619]/95 backdrop-blur-xl border border-white/[0.08] px-2.5 py-1.5 text-[11px] font-medium text-[#F8FAFC] z-40">
               Muted by host
             </div>
           )}
@@ -89,13 +98,17 @@ export default function ControlDock({
           onClick={onToggleCamera}
           title={cameraOn ? 'Turn off camera' : 'Turn on camera'}
           aria-label={cameraOn ? 'Turn off camera' : 'Turn on camera'}
-          className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-colors ${
+          className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
             cameraOn
-              ? 'bg-[#3b82f6] text-white hover:bg-blue-500'
-              : 'bg-[#2c2f36] text-[#f8fafc] hover:bg-[#363a42]'
+              ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-[#F8FAFC]'
+              : 'bg-[#1C1F24] hover:bg-[#23272E] text-[#F8FAFC]'
           }`}
         >
-          {cameraOn ? <Camera className="w-5 h-5" /> : <CameraOff className="w-5 h-5" />}
+          {cameraOn ? (
+            <Camera className="w-[18px] h-[18px]" strokeWidth={1.75} />
+          ) : (
+            <CameraOff className="w-[18px] h-[18px]" strokeWidth={1.75} />
+          )}
         </button>
 
         {/* Raise Hand */}
@@ -104,45 +117,46 @@ export default function ControlDock({
           onClick={onToggleHand}
           title={handRaised ? 'Lower hand' : 'Raise hand'}
           aria-label={handRaised ? 'Lower hand' : 'Raise hand'}
-          className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-colors ${
+          className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
             handRaised
-              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-              : 'bg-[#2c2f36] text-[#f8fafc] hover:bg-[#363a42]'
+              ? 'bg-[#2563EB]/20 text-[#60A5FA] border border-[#2563EB]/40'
+              : 'bg-[#1C1F24] hover:bg-[#23272E] text-[#F8FAFC]'
           }`}
         >
-          <Hand className="w-5 h-5" />
+          <Hand className="w-[18px] h-[18px]" strokeWidth={1.75} />
         </button>
 
-        {/* Floating Reactions popover */}
+        {/* Reactions popover */}
         <div className="relative">
           <button
             type="button"
             onClick={() => setShowReactions((prev) => !prev)}
             title="Send reaction"
             aria-label="Send reaction"
-            className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-colors ${
+            className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
               showReactions
-                ? 'bg-[#3b82f6] text-white'
-                : 'bg-[#2c2f36] text-[#f8fafc] hover:bg-[#363a42]'
+                ? 'bg-[#2563EB] text-[#F8FAFC]'
+                : 'bg-[#1C1F24] hover:bg-[#23272E] text-[#F8FAFC]'
             }`}
           >
-            <Smile className="w-5 h-5" />
+            <Smile className="w-[18px] h-[18px]" strokeWidth={1.75} />
           </button>
 
           {showReactions && (
-            <div className="absolute bottom-14 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-[#1e2024] border border-[#2c2f36] px-2.5 py-1.5 shadow-2xl z-40">
-              {REACTION_EMOJIS.map((emoji) => (
+            <div className="absolute bottom-14 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-[#141619]/90 backdrop-blur-xl border border-white/[0.08] p-1.5 z-40">
+              {REACTIONS.map(({ emoji, label, Icon }) => (
                 <button
-                  key={emoji}
+                  key={label}
                   type="button"
                   onClick={() => {
                     onSendReaction(emoji);
                     setShowReactions(false);
                   }}
-                  className="w-9 h-9 rounded-full hover:bg-[#2c2f36] flex items-center justify-center text-xl transition-transform active:scale-90"
-                  aria-label={`React with ${emoji}`}
+                  className="w-9 h-9 rounded-full hover:bg-[#23272E] text-[#F8FAFC] flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.92]"
+                  aria-label={`React with ${label}`}
+                  title={label}
                 >
-                  {emoji}
+                  <Icon className="w-4 h-4" strokeWidth={1.75} />
                 </button>
               ))}
             </div>
@@ -155,15 +169,15 @@ export default function ControlDock({
           onClick={() => onTogglePanel('chat')}
           title="Chat"
           aria-label="Toggle chat"
-          className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-colors ${
+          className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
             activePanel === 'chat'
-              ? 'bg-[#3b82f6] text-white'
-              : 'bg-[#2c2f36] text-[#f8fafc] hover:bg-[#363a42]'
+              ? 'bg-[#2563EB] text-[#F8FAFC]'
+              : 'bg-[#1C1F24] hover:bg-[#23272E] text-[#F8FAFC]'
           }`}
         >
-          <MessageSquare className="w-5 h-5" />
+          <MessageSquare className="w-[18px] h-[18px]" strokeWidth={1.75} />
           {unreadChatCount > 0 && activePanel !== 'chat' && (
-            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#3b82f6] text-[10px] font-bold text-white flex items-center justify-center tabular-nums border-2 border-[#1e2024]">
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#2563EB] text-[10px] font-semibold text-[#F8FAFC] flex items-center justify-center tabular-nums border-2 border-[#141619]">
               {unreadChatCount > 99 ? '99+' : unreadChatCount}
             </span>
           )}
@@ -175,27 +189,27 @@ export default function ControlDock({
           onClick={() => onTogglePanel('participants')}
           title="Participants"
           aria-label="Toggle participants"
-          className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-colors ${
+          className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
             activePanel === 'participants'
-              ? 'bg-[#3b82f6] text-white'
-              : 'bg-[#2c2f36] text-[#f8fafc] hover:bg-[#363a42]'
+              ? 'bg-[#2563EB] text-[#F8FAFC]'
+              : 'bg-[#1C1F24] hover:bg-[#23272E] text-[#F8FAFC]'
           }`}
         >
-          <Users className="w-5 h-5" />
-          <span className="hidden sm:flex absolute -top-1.5 -right-2 min-w-[24px] h-[18px] px-1 rounded-full bg-[#111315] border border-[#2c2f36] text-[10px] font-bold text-[#f8fafc] items-center justify-center tabular-nums">
+          <Users className="w-[18px] h-[18px]" strokeWidth={1.75} />
+          <span className="hidden sm:flex absolute -top-1 -right-1.5 min-w-[22px] h-[17px] px-1 rounded-full bg-[#0B0C0E] border border-white/[0.08] text-[10px] font-semibold text-[#F8FAFC] items-center justify-center tabular-nums">
             {syncedCount}
           </span>
         </button>
 
-        {/* Red Leave Pill Button */}
+        {/* Leave Call */}
         <button
           type="button"
           onClick={onLeave}
           title="Leave call"
           aria-label="Leave meeting"
-          className="min-w-[48px] min-h-[44px] sm:px-5 rounded-full bg-[#ef4444] hover:bg-red-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-lg shadow-red-500/20"
+          className="min-w-[48px] min-h-[44px] sm:px-4 rounded-full bg-[#EF4444] hover:bg-[#DC2626] text-[#F8FAFC] font-medium text-xs flex items-center justify-center gap-1.5 transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
         >
-          <PhoneOff className="w-4 h-4" />
+          <PhoneOff className="w-[17px] h-[17px]" strokeWidth={1.75} />
           <span className="hidden sm:inline">Leave</span>
         </button>
       </div>

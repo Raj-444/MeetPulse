@@ -210,7 +210,7 @@ export default function VideoStage({
     >
       {/* 16:9 Centered Video Stage Container */}
       <div
-        className="relative w-full max-w-6xl aspect-video max-h-full rounded-2xl bg-[#181a1f] border border-[#2c2f36] overflow-hidden shadow-2xl flex items-center justify-center"
+        className="relative w-full max-w-6xl aspect-video max-h-full rounded-2xl bg-[#141619] border border-white/[0.08] overflow-hidden flex items-center justify-center"
         onContextMenu={(e) => e.preventDefault()}
       >
         {useHls ? (
@@ -229,23 +229,23 @@ export default function VideoStage({
             <button
               type="button"
               onClick={toggleAudio}
-              className="absolute top-3 right-3 z-20 flex items-center gap-1.5 rounded-full bg-black/65 hover:bg-black/80 backdrop-blur-md border border-white/15 px-3 py-1.5 text-xs font-medium text-white transition-colors"
+              className="absolute top-3 right-3 z-20 flex items-center gap-1.5 rounded-full bg-[#141619]/80 hover:bg-[#1C1F24] backdrop-blur-xl border border-white/[0.08] px-3 py-1.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 ease-out active:scale-[0.98]"
             >
               {isMuted ? (
                 <>
-                  <VolumeX className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Tap to unmute</span>
+                  <VolumeX className="w-3.5 h-3.5 text-[#94A3B8]" strokeWidth={1.75} />
+                  <span>Unmute</span>
                 </>
               ) : (
                 <>
-                  <Volume2 className="w-3.5 h-3.5 text-[#10b981]" />
+                  <Volume2 className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.75} />
                   <span>Audio on</span>
                 </>
               )}
             </button>
             {hlsError && (
               <div className="absolute inset-0 bg-black/75 flex items-center justify-center p-4 text-center">
-                <p className="text-xs sm:text-sm text-[#94a3b8]">{hlsError}</p>
+                <p className="text-xs sm:text-sm text-[#94A3B8]">{hlsError}</p>
               </div>
             )}
           </>
@@ -259,7 +259,7 @@ export default function VideoStage({
               className="w-full h-full border-0 pointer-events-auto"
               referrerPolicy="no-referrer"
             />
-            {/* Zero-branding protective masks preventing third-party title/watermark clicks */}
+            {/* Protective masks preventing third-party title/watermark clicks */}
             <div
               className="absolute inset-x-0 top-0 h-14 z-10"
               onContextMenu={(e) => e.preventDefault()}
@@ -272,27 +272,29 @@ export default function VideoStage({
         ) : (
           /* Clean Host Stage Standby when no stream URL is configured */
           <div className="flex flex-col items-center justify-center text-center px-6 py-8">
-            <div className="w-20 h-20 rounded-full bg-[#10b981]/15 border border-[#10b981]/40 flex items-center justify-center mb-4">
-              <Radio className="w-9 h-9 text-[#10b981] animate-pulse" />
+            <div className="w-16 h-16 rounded-2xl bg-[#1C1F24] border border-white/[0.08] flex items-center justify-center mb-4">
+              <Radio className="w-7 h-7 text-[#10B981]" strokeWidth={1.75} />
             </div>
-            <p className="text-base sm:text-lg font-semibold text-[#f8fafc]">{roomTitle}</p>
-            <p className="text-xs sm:text-sm text-[#94a3b8] mt-1 max-w-md">
+            <p className="text-sm sm:text-base font-semibold tracking-[-0.02em] text-[#F8FAFC]">
+              {roomTitle}
+            </p>
+            <p className="text-xs text-[#94A3B8] mt-1 max-w-sm">
               {isLive
-                ? 'Host broadcast is live. Audio & presentation feed is active.'
-                : 'Waiting for the host to start the broadcast.'}
+                ? 'Host broadcast is active.'
+                : 'Waiting for the host to start.'}
             </p>
           </div>
         )}
 
         {/* Host speaker nameplate (top-left inside stage) */}
-        <div className="absolute top-3 left-3 z-20 flex items-center gap-2 rounded-full bg-black/55 backdrop-blur-md border border-white/10 px-3 py-1">
-          <span className="w-2 h-2 rounded-full bg-[#10b981]" />
-          <span className="text-xs font-medium text-white">Host</span>
+        <div className="absolute top-3 left-3 z-20 flex items-center gap-2 rounded-full bg-[#141619]/80 backdrop-blur-xl border border-white/[0.08] px-3 py-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+          <span className="text-xs font-medium text-[#F8FAFC]">Host</span>
         </div>
 
         {/* Self-view PiP tile when user camera is enabled */}
         {localCameraOn && (
-          <div className="hidden sm:block absolute top-14 right-3 z-20 w-36 aspect-video rounded-xl overflow-hidden bg-[#111315] border border-[#2c2f36] shadow-xl">
+          <div className="hidden sm:block absolute top-14 right-3 z-20 w-36 aspect-video rounded-xl overflow-hidden bg-[#0B0C0E] border border-white/[0.08]">
             <video
               ref={selfVideoRef}
               autoPlay
@@ -300,27 +302,27 @@ export default function VideoStage({
               muted
               className="w-full h-full object-cover scale-x-[-1]"
             />
-            <span className="absolute bottom-1 left-1.5 text-[10px] font-medium bg-black/60 text-white px-1.5 py-0.5 rounded">
+            <span className="absolute bottom-1 left-1.5 text-[10px] font-medium bg-[#0B0C0E]/75 backdrop-blur-md text-[#F8FAFC] px-1.5 py-0.5 rounded">
               {localDisplayName} (You)
             </span>
           </div>
         )}
 
-        {/* Google Meet-style compact "+N others" overflow tile (bottom-right) */}
-        <div className="absolute right-3 bottom-3 sm:right-4 sm:bottom-4 z-20 flex items-center gap-2.5 rounded-2xl bg-[#1e2024]/90 backdrop-blur-md border border-[#2c2f36] px-3 py-2 shadow-xl">
-          <div className="flex -space-x-2">
+        {/* Compact "+N others" overflow tile (bottom-right) */}
+        <div className="absolute right-3 bottom-3 sm:right-4 sm:bottom-4 z-20 flex items-center gap-2 rounded-full bg-[#141619]/80 backdrop-blur-xl border border-white/[0.08] px-2.5 py-1.5">
+          <div className="flex -space-x-1.5">
             {miniAvatarNames.map((name) => (
               <div
                 key={name}
-                className="w-7 h-7 rounded-full border-2 border-[#1e2024] flex items-center justify-center text-[10px] font-semibold text-white"
+                className="w-6 h-6 rounded-full border border-[#141619] flex items-center justify-center text-[9px] font-medium text-[#E2E8F0]"
                 style={{ backgroundColor: getAvatarColor(name) }}
               >
                 {getInitials(name)}
               </div>
             ))}
           </div>
-          <span className="text-xs font-semibold text-[#f8fafc] tabular-nums whitespace-nowrap">
-            +{overflowCount} others
+          <span className="text-[11px] font-medium text-[#F8FAFC] tabular-nums whitespace-nowrap pr-0.5">
+            +{overflowCount}
           </span>
         </div>
 

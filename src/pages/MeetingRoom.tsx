@@ -491,9 +491,9 @@ export default function MeetingRoom() {
   // Loading state
   if (loadingRoom) {
     return (
-      <div className="h-[100dvh] w-screen bg-[#111315] text-[#f8fafc] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 text-[#3b82f6] animate-spin" />
-        <p className="text-sm text-[#94a3b8]">Loading meeting room...</p>
+      <div className="h-[100dvh] w-full bg-[#0B0C0E] text-[#F8FAFC] flex flex-col items-center justify-center gap-3">
+        <Loader2 className="w-6 h-6 text-[#94A3B8] animate-spin" strokeWidth={1.75} />
+        <p className="text-xs text-[#64748B]">Loading room...</p>
       </div>
     );
   }
@@ -501,18 +501,18 @@ export default function MeetingRoom() {
   // Error / 404 state
   if (roomError || !room) {
     return (
-      <div className="min-h-[100dvh] bg-[#111315] text-[#f8fafc] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[#1e2024] border border-[#2c2f36] rounded-2xl p-6 text-center space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#ef4444]/15 text-[#ef4444] flex items-center justify-center mx-auto">
-            <Video className="w-6 h-6" />
+      <div className="min-h-[100dvh] w-full bg-[#0B0C0E] text-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="max-w-sm w-full rounded-2xl bg-[#141619] border border-white/[0.08] p-6 text-center space-y-4">
+          <div className="w-11 h-11 rounded-xl bg-[#1C1F24] border border-white/[0.08] text-[#EF4444] flex items-center justify-center mx-auto">
+            <Video className="w-5 h-5" strokeWidth={1.75} />
           </div>
-          <h1 className="text-lg font-semibold">Unable to join room</h1>
-          <p className="text-sm text-[#94a3b8]">{roomError ?? 'Meeting room not found.'}</p>
+          <h1 className="text-base font-semibold tracking-[-0.02em]">Unable to join room</h1>
+          <p className="text-xs text-[#94A3B8]">{roomError ?? 'Meeting room not found.'}</p>
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#3b82f6] hover:bg-blue-500 text-white text-sm font-medium px-4 py-2.5 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-[#F8FAFC] text-xs font-medium px-4 py-2.5 transition-all duration-150 ease-out active:scale-[0.98]"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
             <span>Back to Home</span>
           </Link>
         </div>
@@ -523,27 +523,27 @@ export default function MeetingRoom() {
   // Phase: Left Meeting Screen
   if (phase === 'left') {
     return (
-      <div className="min-h-[100dvh] bg-[#111315] text-[#f8fafc] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[#1e2024] border border-[#2c2f36] rounded-2xl p-8 text-center space-y-5 shadow-2xl">
-          <div className="w-14 h-14 rounded-2xl bg-[#2c2f36] flex items-center justify-center mx-auto">
-            <Video className="w-7 h-7 text-[#94a3b8]" />
+      <div className="min-h-[100dvh] w-full bg-[#0B0C0E] text-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="max-w-sm w-full rounded-2xl bg-[#141619] border border-white/[0.08] p-7 text-center space-y-5">
+          <div className="w-12 h-12 rounded-xl bg-[#1C1F24] border border-white/[0.08] flex items-center justify-center mx-auto">
+            <Video className="w-5 h-5 text-[#94A3B8]" strokeWidth={1.75} />
           </div>
-          <div className="space-y-1.5">
-            <h1 className="text-xl font-semibold">You left the meeting</h1>
-            <p className="text-sm text-[#94a3b8]">{room.title}</p>
+          <div className="space-y-1">
+            <h1 className="text-lg font-semibold tracking-[-0.02em]">You left the meeting</h1>
+            <p className="text-xs text-[#94A3B8] truncate">{room.title}</p>
           </div>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => setPhase('lobby')}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#3b82f6] hover:bg-blue-500 text-white text-sm font-semibold px-6 py-2.5 transition-colors"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-[#F8FAFC] text-xs font-medium px-5 py-2.5 transition-all duration-150 ease-out active:scale-[0.98]"
             >
-              <LogIn className="w-4 h-4" />
+              <LogIn className="w-4 h-4" strokeWidth={1.75} />
               <span>Rejoin</span>
             </button>
             <Link
               to="/"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#2c2f36] hover:bg-[#383c45] text-[#f8fafc] text-sm font-medium px-6 py-2.5 transition-colors"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] text-[#F8FAFC] text-xs font-medium px-5 py-2.5 transition-all duration-150 ease-out active:scale-[0.98]"
             >
               Return Home
             </Link>
@@ -556,7 +556,7 @@ export default function MeetingRoom() {
   // Phase: Pre-Join Lobby
   if (phase === 'lobby') {
     return (
-      <div className="min-h-[100dvh] flex flex-col bg-[#111315]">
+      <div className="min-h-[100dvh] w-full overflow-x-hidden flex flex-col bg-[#0B0C0E]">
         <InstallAppBanner />
         <div className="flex-1">
           <PreJoinLobby
@@ -569,24 +569,41 @@ export default function MeetingRoom() {
     );
   }
 
+  const panelContent =
+    activePanel === 'chat' ? (
+      <ChatPanel
+        messages={messages}
+        onSendMessage={handleSendMessage}
+        onClose={() => setActivePanel(null)}
+      />
+    ) : (
+      <ParticipantsPanel
+        roomId={room.id}
+        syncedCount={syncedCount}
+        activeAttendees={activeAttendees}
+        currentParticipantId={currentParticipant?.id ?? null}
+        onClose={() => setActivePanel(null)}
+      />
+    );
+
   // Phase: Active Conference Stage (strict 100dvh lock)
   return (
-    <div className="h-[100dvh] w-screen overflow-hidden flex flex-col bg-[#111315] text-[#f8fafc]">
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[#0B0C0E] text-[#F8FAFC] pb-[env(safe-area-inset-bottom)]">
       {/* Mobile PWA Smart Install Banner */}
       <InstallAppBanner />
 
-      {/* Top Header (h-14) */}
-      <header className="h-14 shrink-0 px-3 sm:px-5 border-b border-[#2c2f36]/80 bg-[#111315] flex items-center justify-between gap-3 z-20">
+      {/* Top Header (56px / h-14) */}
+      <header className="h-14 shrink-0 px-3 sm:px-5 border-b border-white/[0.08] bg-[#0B0C0E] flex items-center justify-between gap-3 z-20">
         <div className="flex items-center gap-2.5 min-w-0">
           {room.is_live && (
-            <div className="flex items-center gap-1.5 rounded-full bg-[#ef4444]/15 border border-[#ef4444]/35 px-2.5 py-1 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse" />
-              <span className="text-[11px] font-bold tracking-wider text-red-400 uppercase">
+            <div className="flex items-center gap-1.5 rounded-full bg-[#EF4444]/10 border border-[#EF4444]/25 px-2.5 py-0.5 shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444] animate-pulse" />
+              <span className="text-[10px] font-semibold tracking-wider text-[#EF4444] uppercase">
                 LIVE
               </span>
             </div>
           )}
-          <h1 className="text-[16px] sm:text-[18px] font-semibold truncate text-[#f8fafc]">
+          <h1 className="text-[15px] sm:text-base font-semibold tracking-[-0.02em] truncate text-[#F8FAFC]">
             {room.title}
           </h1>
         </div>
@@ -594,15 +611,15 @@ export default function MeetingRoom() {
         <button
           type="button"
           onClick={() => handleTogglePanel('participants')}
-          className="flex items-center gap-2 rounded-full bg-[#1e2024] hover:bg-[#2c2f36] border border-[#2c2f36] px-3 py-1.5 transition-colors shrink-0"
+          className="min-h-[36px] flex items-center gap-2 rounded-full bg-[#141619] hover:bg-[#1C1F24] border border-white/[0.08] px-3 py-1 transition-colors duration-150 ease-out active:scale-[0.98] shrink-0"
           aria-label="Show participants"
         >
-          <Users className="w-4 h-4 text-[#94a3b8]" />
-          <span className="text-[13px] font-bold tabular-nums text-[#f8fafc]">{syncedCount}</span>
+          <Users className="w-3.5 h-3.5 text-[#94A3B8]" strokeWidth={1.75} />
+          <span className="text-xs font-semibold tabular-nums text-[#F8FAFC]">{syncedCount}</span>
         </button>
       </header>
 
-      {/* Middle Area: Stage + Desktop Right Sidebar */}
+      {/* Middle Area: Stage + Desktop Docked Sidebar (>= 1024px) */}
       <div className="flex-1 flex overflow-hidden relative">
         <VideoStage
           roomId={room.id}
@@ -618,29 +635,15 @@ export default function MeetingRoom() {
           localDisplayName={currentParticipant?.display_name ?? 'You'}
         />
 
-        {/* Desktop Right Sidebar (>= 1024px) */}
+        {/* Desktop Docked Right Panel (>= 1024px) */}
         {activePanel && (
-          <aside className="hidden lg:flex w-[340px] shrink-0 border-l border-[#2c2f36] bg-[#1e2024] flex-col overflow-hidden">
-            {activePanel === 'chat' ? (
-              <ChatPanel
-                messages={messages}
-                onSendMessage={handleSendMessage}
-                onClose={() => setActivePanel(null)}
-              />
-            ) : (
-              <ParticipantsPanel
-                roomId={room.id}
-                syncedCount={syncedCount}
-                activeAttendees={activeAttendees}
-                currentParticipantId={currentParticipant?.id ?? null}
-                onClose={() => setActivePanel(null)}
-              />
-            )}
+          <aside className="hidden lg:flex w-[340px] shrink-0 border-l border-white/[0.08] bg-[#141619] flex-col overflow-hidden">
+            {panelContent}
           </aside>
         )}
       </div>
 
-      {/* Bottom Control Dock */}
+      {/* Bottom Floating Control Dock */}
       <ControlDock
         cameraOn={cameraOn}
         onToggleCamera={() => setCameraOn((prev) => !prev)}
@@ -654,40 +657,33 @@ export default function MeetingRoom() {
         onLeave={handleLeave}
       />
 
-      {/* Mobile Slide-Up Bottom Sheet (< 1024px) */}
+      {/* Tablet Slide-Over Right Drawer (768px - 1023px) */}
       {activePanel && (
-        <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end">
-          {/* Backdrop overlay */}
+        <div className="hidden md:flex lg:hidden fixed inset-0 z-40 justify-end">
           <div
-            className="absolute inset-0 bg-black/65 backdrop-blur-xs"
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setActivePanel(null)}
             aria-hidden="true"
           />
+          <aside className="animate-slide-in-right relative z-10 w-[340px] h-full bg-[#141619]/95 backdrop-blur-xl border-l border-white/[0.08] flex flex-col overflow-hidden">
+            {panelContent}
+          </aside>
+        </div>
+      )}
 
-          {/* 75dvh Sheet */}
-          <div className="animate-slide-up-sheet fixed inset-x-0 bottom-0 h-[75dvh] rounded-t-2xl bg-[#1e2024] border-t border-[#2c2f36] shadow-2xl flex flex-col overflow-hidden z-10">
-            {/* Drag handle bar */}
+      {/* Mobile Slide-Up Bottom Sheet (< 768px) */}
+      {activePanel && (
+        <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end">
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => setActivePanel(null)}
+            aria-hidden="true"
+          />
+          <div className="animate-slide-up-sheet fixed inset-x-0 bottom-0 h-[78dvh] rounded-t-2xl bg-[#141619]/95 backdrop-blur-xl border-t border-white/[0.08] flex flex-col overflow-hidden z-10 pb-[env(safe-area-inset-bottom)]">
             <div className="w-full pt-2.5 pb-1 flex justify-center shrink-0">
-              <div className="w-10 h-1 rounded-full bg-[#3f4450]" />
+              <div className="w-9 h-1 rounded-full bg-white/20" />
             </div>
-
-            <div className="flex-1 overflow-hidden">
-              {activePanel === 'chat' ? (
-                <ChatPanel
-                  messages={messages}
-                  onSendMessage={handleSendMessage}
-                  onClose={() => setActivePanel(null)}
-                />
-              ) : (
-                <ParticipantsPanel
-                  roomId={room.id}
-                  syncedCount={syncedCount}
-                  activeAttendees={activeAttendees}
-                  currentParticipantId={currentParticipant?.id ?? null}
-                  onClose={() => setActivePanel(null)}
-                />
-              )}
-            </div>
+            <div className="flex-1 overflow-hidden">{panelContent}</div>
           </div>
         </div>
       )}

@@ -33,17 +33,16 @@ const GLOBAL_NAMES = [
   'Audrey Laurent', 'Tarek Mansour', 'Sophie Turner', 'Aditya Joshi', 'Hannah Kim',
 ];
 
+// Refined muted neutral palette (no clashing rainbow avatars)
 const AVATAR_COLORS = [
-  '#3b82f6',
-  '#10b981',
-  '#8b5cf6',
-  '#f59e0b',
-  '#ec4899',
-  '#06b6d4',
-  '#6366f1',
-  '#14b8a6',
-  '#f97316',
-  '#a855f7',
+  '#23272E',
+  '#262B33',
+  '#222930',
+  '#28272E',
+  '#222B2B',
+  '#2B2825',
+  '#242830',
+  '#292D34',
 ];
 
 function hashString(input: string): number {

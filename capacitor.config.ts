@@ -4,13 +4,13 @@ const config: CapacitorConfig = {
   appId: 'com.meetpulse.app',
   appName: 'MeetPulse',
   webDir: 'dist',
-  backgroundColor: '#111315',
+  backgroundColor: '#0B0C0E',
   server: {
     androidScheme: 'https',
     cleartext: false,
   },
   android: {
-    backgroundColor: '#111315',
+    backgroundColor: '#0B0C0E',
     allowMixedContent: false,
     captureInput: true,
     webContentsDebuggingEnabled: false,

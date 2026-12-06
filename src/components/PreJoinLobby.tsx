@@ -173,27 +173,27 @@ export default function PreJoinLobby({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#111315] text-[#f8fafc] flex flex-col">
+    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#0B0C0E] text-[#F8FAFC] flex flex-col">
       {/* Top branding bar */}
-      <header className="h-16 px-4 sm:px-8 flex items-center justify-between border-b border-[#2c2f36]/60">
+      <header className="h-14 px-4 sm:px-6 flex items-center justify-between border-b border-white/[0.08]">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#1e2024] border border-[#2c2f36] flex items-center justify-center">
-            <Video className="w-4 h-4 text-[#3b82f6]" />
+          <div className="w-8 h-8 rounded-lg bg-[#141619] border border-white/[0.08] flex items-center justify-center">
+            <Video className="w-4 h-4 text-[#F8FAFC]" strokeWidth={1.75} />
           </div>
-          <span className="font-semibold text-base tracking-tight">MeetPulse</span>
+          <span className="font-semibold text-[15px] tracking-[-0.02em]">MeetPulse</span>
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-[#94a3b8]">
-          <ShieldCheck className="w-4 h-4 text-[#10b981]" />
-          <span>End-to-end encrypted</span>
+        <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.75} />
+          <span className="hidden sm:inline">Encrypted</span>
         </div>
       </header>
 
       {/* Main Pre-Join Grid */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-          {/* Left: Google Meet-style Camera Preview Card */}
+        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          {/* Left: Camera Preview */}
           <div className="lg:col-span-7">
-            <div className="relative aspect-video w-full rounded-2xl bg-[#1e2024] border border-[#2c2f36] overflow-hidden shadow-2xl flex items-center justify-center">
+            <div className="relative aspect-video w-full rounded-2xl bg-[#141619] border border-white/[0.08] overflow-hidden flex items-center justify-center">
               {cameraOn && permissionState !== 'denied' ? (
                 <video
                   ref={videoRef}
@@ -205,49 +205,58 @@ export default function PreJoinLobby({
               ) : (
                 <div className="flex flex-col items-center justify-center text-center px-6">
                   <div
-                    className="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-semibold text-white shadow-lg mb-3"
+                    className="w-16 h-16 rounded-full border border-white/[0.08] flex items-center justify-center text-lg font-semibold text-[#F8FAFC] mb-3"
                     style={{
                       backgroundColor: displayName.trim()
                         ? getAvatarColor(displayName)
-                        : '#2c2f36',
+                        : '#1C1F24',
                     }}
                   >
-                    {displayName.trim() ? getInitials(displayName) : <CameraOff className="w-8 h-8 text-[#94a3b8]" />}
+                    {displayName.trim() ? (
+                      getInitials(displayName)
+                    ) : (
+                      <CameraOff className="w-6 h-6 text-[#64748B]" strokeWidth={1.75} />
+                    )}
                   </div>
-                  <p className="text-sm font-medium text-[#f8fafc]">
-                    {permissionState === 'denied'
-                      ? 'Camera permission unavailable'
-                      : 'Camera is off'}
+                  <p className="text-sm font-medium text-[#F8FAFC]">
+                    {permissionState === 'denied' ? 'Camera unavailable' : 'Camera is off'}
                   </p>
-                  <p className="text-xs text-[#94a3b8] mt-1">
+                  <p className="text-xs text-[#64748B] mt-1">
                     {permissionState === 'denied'
-                      ? 'You can still join the session normally without a camera.'
-                      : 'Toggle the camera button below to preview your video.'}
+                      ? 'You can still join the session without video.'
+                      : 'Toggle below to preview your camera.'}
                   </p>
                 </div>
               )}
 
               {/* Top-left live pill */}
               {room.is_live && (
-                <div className="absolute top-3.5 left-3.5 flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
-                  <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse" />
-                  <span className="text-[11px] font-semibold tracking-wider uppercase">LIVE</span>
+                <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-[#0B0C0E]/75 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/[0.08]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444] animate-pulse" />
+                  <span className="text-[10px] font-semibold tracking-wider uppercase text-[#F8FAFC]">
+                    LIVE
+                  </span>
                 </div>
               )}
 
               {/* Bottom preview controls */}
-              <div className="absolute bottom-4 inset-x-0 flex items-center justify-center gap-3">
+              <div className="absolute bottom-3.5 inset-x-0 flex items-center justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setMicOn((prev) => !prev)}
-                  title={micOn ? 'Mute microphone' : 'Unmute microphone (muted on entry by host)'}
-                  className={`w-12 h-12 rounded-full flex items-center justify-center border transition-all ${
+                  title={micOn ? 'Mute microphone' : 'Microphone muted on entry'}
+                  aria-label={micOn ? 'Mute microphone' : 'Unmute microphone'}
+                  className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center border transition-all duration-150 ease-out active:scale-[0.98] ${
                     micOn
-                      ? 'bg-[#2c2f36]/90 border-white/15 text-white hover:bg-[#3a3e47]'
-                      : 'bg-[#ef4444] border-[#ef4444] text-white hover:bg-red-500'
+                      ? 'bg-[#141619]/80 backdrop-blur-xl border-white/[0.08] text-[#F8FAFC] hover:bg-[#23272E]'
+                      : 'bg-[#EF4444] border-[#EF4444] text-[#F8FAFC] hover:bg-[#DC2626]'
                   }`}
                 >
-                  {micOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+                  {micOn ? (
+                    <Mic className="w-4 h-4" strokeWidth={1.75} />
+                  ) : (
+                    <MicOff className="w-4 h-4" strokeWidth={1.75} />
+                  )}
                 </button>
                 <button
                   type="button"
@@ -258,34 +267,39 @@ export default function PreJoinLobby({
                     setCameraOn((prev) => !prev);
                   }}
                   title={cameraOn ? 'Turn off camera' : 'Turn on camera'}
-                  className={`w-12 h-12 rounded-full flex items-center justify-center border transition-all ${
+                  aria-label={cameraOn ? 'Turn off camera' : 'Turn on camera'}
+                  className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center border transition-all duration-150 ease-out active:scale-[0.98] ${
                     cameraOn
-                      ? 'bg-[#2c2f36]/90 border-white/15 text-white hover:bg-[#3a3e47]'
-                      : 'bg-[#ef4444] border-[#ef4444] text-white hover:bg-red-500'
+                      ? 'bg-[#141619]/80 backdrop-blur-xl border-white/[0.08] text-[#F8FAFC] hover:bg-[#23272E]'
+                      : 'bg-[#EF4444] border-[#EF4444] text-[#F8FAFC] hover:bg-[#DC2626]'
                   }`}
                 >
-                  {cameraOn ? <Camera className="w-5 h-5" /> : <CameraOff className="w-5 h-5" />}
+                  {cameraOn ? (
+                    <Camera className="w-4 h-4" strokeWidth={1.75} />
+                  ) : (
+                    <CameraOff className="w-4 h-4" strokeWidth={1.75} />
+                  )}
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Right: Ready to Join Card */}
-          <div className="lg:col-span-5 bg-[#1e2024] border border-[#2c2f36] rounded-2xl p-6 shadow-xl space-y-5">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-[#3b82f6] mb-1">
-                Ready to join?
-              </p>
-              <h1 className="text-xl font-semibold leading-snug text-[#f8fafc]">{room.title}</h1>
+          {/* Right: Join Card */}
+          <div className="lg:col-span-5 rounded-2xl bg-[#141619] border border-white/[0.08] p-5 sm:p-6 space-y-5">
+            <div className="space-y-1">
+              <h1 className="text-lg sm:text-xl font-semibold tracking-[-0.02em] leading-snug text-[#F8FAFC]">
+                {room.title}
+              </h1>
+              <p className="text-xs text-[#64748B]">Ready to join the session</p>
             </div>
 
-            {/* Social Proof Indicator */}
-            <div className="flex items-center gap-3 bg-[#111315] border border-[#2c2f36] rounded-xl p-3">
-              <div className="flex -space-x-2.5 shrink-0">
-                {previewNames.map((name) => (
+            {/* Minimalist Avatar Stack + Live Count Pill */}
+            <div className="flex items-center gap-3 rounded-xl bg-[#0B0C0E] border border-white/[0.06] px-3 py-2.5">
+              <div className="flex -space-x-2 shrink-0">
+                {previewNames.slice(0, 4).map((name) => (
                   <div
                     key={name}
-                    className="w-8 h-8 rounded-full border-2 border-[#111315] flex items-center justify-center text-[11px] font-semibold text-white"
+                    className="w-7 h-7 rounded-full border border-[#0B0C0E] flex items-center justify-center text-[10px] font-medium text-[#E2E8F0]"
                     style={{ backgroundColor: getAvatarColor(name) }}
                     title={name}
                   >
@@ -293,9 +307,9 @@ export default function PreJoinLobby({
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-[#94a3b8] leading-snug">
-                <span className="text-[#f8fafc] font-bold tabular-nums">{syncedCount}</span> people
-                are already in this call
+              <p className="text-xs text-[#94A3B8]">
+                <span className="text-[#F8FAFC] font-semibold tabular-nums">{syncedCount}</span>{' '}
+                in this call
               </p>
             </div>
 
@@ -303,9 +317,9 @@ export default function PreJoinLobby({
               <div>
                 <label
                   htmlFor="display-name"
-                  className="block text-xs font-medium text-[#94a3b8] mb-1.5"
+                  className="block text-xs font-medium text-[#94A3B8] mb-1.5"
                 >
-                  Your Display Name
+                  Display Name
                 </label>
                 <input
                   id="display-name"
@@ -317,12 +331,12 @@ export default function PreJoinLobby({
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Enter your name"
                   maxLength={50}
-                  className="w-full rounded-xl bg-[#111315] border border-[#2c2f36] px-3.5 py-3 text-sm text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:border-[#3b82f6] transition-colors"
+                  className="w-full min-h-[44px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors duration-150 ease-out"
                 />
               </div>
 
               {error && (
-                <p className="text-xs text-red-400 bg-[#ef4444]/10 border border-[#ef4444]/30 rounded-lg px-3 py-2">
+                <p className="text-xs text-[#EF4444] bg-[#EF4444]/10 border border-[#EF4444]/20 rounded-xl px-3 py-2">
                   {error}
                 </p>
               )}
@@ -330,21 +344,21 @@ export default function PreJoinLobby({
               <button
                 type="submit"
                 disabled={isConnecting}
-                className="w-full rounded-full bg-[#3b82f6] hover:bg-blue-500 disabled:opacity-80 text-white font-semibold py-3.5 px-6 text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25"
+                className="w-full min-h-[44px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-[#F8FAFC] font-medium py-2.5 px-5 text-sm transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 flex items-center justify-center gap-2"
               >
                 {isConnecting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Connecting to encrypted room...</span>
+                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
+                    <span>Connecting...</span>
                   </>
                 ) : (
                   <span>Join Now</span>
                 )}
               </button>
 
-              <p className="text-[11px] text-center text-[#94a3b8] flex items-center justify-center gap-1.5">
-                <Lock className="w-3 h-3" />
-                <span>Microphones are muted by the host upon entry.</span>
+              <p className="text-[11px] text-center text-[#64748B] flex items-center justify-center gap-1.5">
+                <Lock className="w-3 h-3" strokeWidth={1.75} />
+                <span>Microphones are muted on entry</span>
               </p>
             </form>
           </div>

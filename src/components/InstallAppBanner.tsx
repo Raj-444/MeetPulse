@@ -68,14 +68,13 @@ export default function InstallAppBanner() {
   };
 
   return (
-    <div className="lg:hidden shrink-0 bg-[#1e2024] border-b border-[#2c2f36] px-3 py-2 flex items-center justify-between gap-2 z-30">
+    <div className="lg:hidden shrink-0 bg-[#141619] border-b border-white/[0.08] px-3 py-2 flex items-center justify-between gap-2 z-30">
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-7 h-7 rounded-lg bg-[#3b82f6]/15 text-[#3b82f6] flex items-center justify-center shrink-0">
-          <Download className="w-4 h-4" />
+        <div className="w-7 h-7 rounded-lg bg-[#1C1F24] border border-white/[0.08] text-[#F8FAFC] flex items-center justify-center shrink-0">
+          <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-[#f8fafc] truncate">Install MeetPulse App</p>
-          <p className="text-[11px] text-[#94a3b8] truncate">Full-screen dark mode &amp; instant join</p>
+          <p className="text-xs font-medium text-[#F8FAFC] truncate">Install MeetPulse</p>
         </div>
       </div>
 
@@ -83,7 +82,7 @@ export default function InstallAppBanner() {
         <button
           type="button"
           onClick={handleInstall}
-          className="rounded-full bg-[#3b82f6] hover:bg-blue-500 text-white text-xs font-semibold px-3 py-1.5 transition-colors"
+          className="rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-[#F8FAFC] text-xs font-medium px-3 py-1 transition-all duration-150 ease-out active:scale-[0.98]"
         >
           Install
         </button>
@@ -91,9 +90,9 @@ export default function InstallAppBanner() {
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss install banner"
-          className="p-1 text-[#94a3b8] hover:text-white transition-colors"
+          className="p-1 text-[#64748B] hover:text-[#F8FAFC] transition-colors duration-150 ease-out"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" strokeWidth={1.75} />
         </button>
       </div>
     </div>

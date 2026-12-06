@@ -3,21 +3,26 @@
 @tailwind utilities;
 
 :root {
-  --bg-canvas: #111315;
-  --bg-surface: #1e2024;
-  --bg-elevated: #2c2f36;
-  --accent-primary: #3b82f6;
+  --bg-canvas: #0b0c0e;
+  --bg-surface: #141619;
+  --bg-control: #1c1f24;
+  --bg-control-hover: #23272e;
+  --accent-primary: #2563eb;
+  --accent-primary-hover: #1d4ed8;
   --accent-host: #10b981;
   --accent-danger: #ef4444;
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
+  --text-muted: #64748b;
 }
 
 html,
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overscroll-behavior-y: none;
   overscroll-behavior-x: none;
   -webkit-tap-highlight-color: transparent;
@@ -25,17 +30,11 @@ body {
 
 #root {
   min-height: 100dvh;
+  width: 100%;
+  overflow-x: hidden;
 }
 
-/* Strict 100dvh locking utility for conference room */
-.conference-root {
-  height: 100dvh;
-  width: 100vw;
-  overflow: hidden;
-  overscroll-behavior-y: none;
-}
-
-/* Safe area padding for mobile gesture bars / notch */
+/* Safe area padding for iOS/Android gesture bars */
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
@@ -44,7 +43,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom floating emoji reaction animation (250px upward + slight sway + fade out over 2.2s) */
+/* Floating emoji reaction animation */
 @keyframes float-emoji-up {
   0% {
     opacity: 0;
@@ -52,14 +51,14 @@ body {
   }
   12% {
     opacity: 1;
-    transform: translate3d(var(--sway-a, 8px), -28px, 0) scale(1.1);
+    transform: translate3d(var(--sway-a, 8px), -28px, 0) scale(1.08);
   }
   45% {
     opacity: 0.95;
     transform: translate3d(var(--sway-b, -12px), -125px, 0) scale(1);
   }
   80% {
-    opacity: 0.6;
+    opacity: 0.55;
     transform: translate3d(var(--sway-c, 10px), -215px, 0) scale(0.95);
   }
   100% {
@@ -83,13 +82,26 @@ body {
 }
 
 .animate-slide-up-sheet {
-  animation: slide-up-sheet 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slide-up-sheet 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes slide-in-banner {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -98,13 +110,13 @@ body {
 }
 
 .animate-slide-in-banner {
-  animation: slide-in-banner 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slide-in-banner 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Subtle dark scrollbars */
+/* Minimal dark scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -112,10 +124,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2c2f36;
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f4450;
+  background: rgba(255, 255, 255, 0.22);
 }
