@@ -4,6 +4,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import {
   ArrowLeft,
   BarChart3,
+  Camera,
   Check,
   CheckCircle2,
   Dices,
@@ -22,6 +23,8 @@ import {
   MessageSquarePlus,
   Mic,
   MicOff,
+  MonitorOff,
+  MonitorUp,
   Pin,
   Plus,
   Power,
@@ -72,6 +75,7 @@ import type {
   Room,
 } from '../types/database';
 import { useSyncedViewers } from '../hooks/useSyncedViewers';
+import { useHostStageBroadcaster } from '../hooks/useStageBroadcast';
 import { getSuggestedDisplayName } from '../utils/rosterDirectory';
 import { sanitizeHttpsUrl } from '../utils/urlValidation';
 
@@ -165,6 +169,30 @@ export default function HostStudio() {
   const [bannerError, setBannerError] = useState<string | null>(null);
 
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const hostPreviewRef = useRef<HTMLVideoElement | null>(null);
+
+  const {
+    hostPresenceKey,
+    isSharing,
+    shareMode,
+    shareError,
+    viewerCount: webrtcPeerCount,
+    localStream: hostLocalStream,
+    startSharing,
+    stopSharing,
+    bindBroadcasterToChannel,
+  } = useHostStageBroadcaster();
+
+  useEffect(() => {
+    const el = hostPreviewRef.current;
+    if (!el) return;
+    if (hostLocalStream) {
+      el.srcObject = hostLocalStream;
+      void el.play().catch(() => {});
+    } else {
+      el.srcObject = null;
+    }
+  }, [hostLocalStream]);
 
   const { syncedCount } = useSyncedViewers({
     roomId: room?.id ?? slug,
@@ -337,6 +365,7 @@ export default function HostStudio() {
 
     const channel = acquireRoomChannel(`room:${room.slug}`, {
       config: {
+        presence: { key: hostPresenceKey },
         broadcast: { self: false },
       },
     });
@@ -427,14 +456,18 @@ export default function HostStudio() {
             setQuestions((prev) => prev.map((q) => (q.id === updated.id ? updated : q)));
           }
         }
-      )
-      .subscribe();
+      );
+
+    bindBroadcasterToChannel(channel);
+
+    channel.subscribe();
 
     return () => {
       channelRef.current = null;
+      stopSharing();
       releaseRoomChannel(channel);
     };
-  }, [unlocked, room?.id, room?.slug]);
+  }, [unlocked, room?.id, room?.slug, hostPresenceKey, bindBroadcasterToChannel, stopSharing]);
 
   const handleUnlock = async (e: FormEvent) => {
     e.preventDefault();
@@ -1174,6 +1207,95 @@ export default function HostStudio() {
         {activeTab === 'controls' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-6 space-y-6">
+              {/* Live Screen Share & Camera Broadcaster */}
+              <section className="rounded-2xl bg-[#141619] border border-white/[0.08] p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <MonitorUp className="w-4 h-4 text-[#10B981]" strokeWidth={1.75} />
+                    <h2 className="text-sm font-semibold tracking-[-0.02em]">
+                      Live Screen &amp; Camera Share
+                    </h2>
+                  </div>
+                  {isSharing && (
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#EF4444]/15 text-[#EF4444] tabular-nums">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444] animate-pulse" />
+                      {shareMode === 'screen' ? 'Sharing Screen' : 'Sharing Camera'} · {webrtcPeerCount} connected
+                    </span>
+                  )}
+                </div>
+
+                {isSharing ? (
+                  <div className="space-y-3">
+                    <div className="relative aspect-video w-full rounded-xl bg-[#0B0C0E] border border-white/[0.08] overflow-hidden">
+                      <video
+                        ref={hostPreviewRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        className="w-full h-full object-contain bg-black"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void startSharing(shareMode === 'screen' ? 'camera' : 'screen')}
+                        className="flex-1 min-h-[40px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] text-xs font-medium text-[#F8FAFC] flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.98]"
+                      >
+                        {shareMode === 'screen' ? (
+                          <>
+                            <Camera className="w-3.5 h-3.5 text-[#94A3B8]" strokeWidth={1.75} />
+                            <span>Switch to Camera</span>
+                          </>
+                        ) : (
+                          <>
+                            <MonitorUp className="w-3.5 h-3.5 text-[#94A3B8]" strokeWidth={1.75} />
+                            <span>Switch to Screen</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={stopSharing}
+                        className="flex-1 min-h-[40px] rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-[#F8FAFC] text-xs font-medium flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.98]"
+                      >
+                        <MonitorOff className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>Stop Sharing</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-xs text-[#94A3B8] leading-relaxed">
+                      Broadcast your entire screen, PowerPoint/PDF window, browser tab (with audio), or live camera directly to all attendees.
+                    </p>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => void startSharing('screen')}
+                        className="min-h-[44px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-[#F8FAFC] text-xs font-medium flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98]"
+                      >
+                        <MonitorUp className="w-4 h-4" strokeWidth={1.75} />
+                        <span>Share Screen</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void startSharing('camera')}
+                        className="min-h-[44px] rounded-xl bg-[#1C1F24] hover:bg-[#23272E] border border-white/[0.08] text-[#F8FAFC] text-xs font-medium flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98]"
+                      >
+                        <Camera className="w-4 h-4 text-[#10B981]" strokeWidth={1.75} />
+                        <span>Share Camera</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {shareError && (
+                  <p className="text-xs text-[#EF4444] bg-[#EF4444]/10 border border-[#EF4444]/20 rounded-xl px-3 py-2">
+                    {shareError}
+                  </p>
+                )}
+              </section>
+
               {/* Session Lifecycle & Security */}
               <section className="rounded-2xl bg-[#141619] border border-white/[0.08] p-5 space-y-4">
                 <div className="flex items-center justify-between">

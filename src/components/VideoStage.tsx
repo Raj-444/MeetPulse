@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Hls from 'hls.js';
-import { Pin, Radio, Volume2, VolumeX } from 'lucide-react';
+import { Maximize2, Monitor, Pin, Radio, Volume2, VolumeX } from 'lucide-react';
 import type { PinnedBannerData } from '../types/database';
+import type { BroadcastMediaMode } from '../hooks/useStageBroadcast';
 import {
   getAvatarColor,
   getInitials,
@@ -26,6 +27,8 @@ interface VideoStageProps {
   selectedVideoDeviceId?: string;
   spotlightName?: string | null;
   pollOverlay?: ReactNode;
+  liveHostStream?: MediaStream | null;
+  liveHostMode?: BroadcastMediaMode;
 }
 
 function isHlsUrl(url: string): boolean {
@@ -39,7 +42,6 @@ function toCleanEmbedUrl(rawUrl: string): string | null {
   try {
     const parsed = new URL(safe);
 
-    // Convert standard YouTube watch/short links into clean, minimal-branding embed links
     if (parsed.hostname.includes('youtube.com') || parsed.hostname.includes('youtu.be')) {
       let videoId = '';
       if (parsed.hostname.includes('youtu.be')) {
@@ -87,23 +89,59 @@ export default function VideoStage({
   selectedVideoDeviceId,
   spotlightName,
   pollOverlay,
+  liveHostStream,
+  liveHostMode = 'screen',
 }: VideoStageProps) {
+  const stageContainerRef = useRef<HTMLDivElement | null>(null);
+  const liveWebrtcVideoRef = useRef<HTMLVideoElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const selfVideoRef = useRef<HTMLVideoElement | null>(null);
   const selfStreamRef = useRef<MediaStream | null>(null);
 
   const [isMuted, setIsMuted] = useState(true);
+  const [webrtcMuted, setWebrtcMuted] = useState(false);
   const [hlsError, setHlsError] = useState<string | null>(null);
 
   const overflowCount = Math.max(0, syncedCount - 3);
   const miniAvatarNames = useMemo(() => getLobbyRosterPreview(roomId).slice(0, 3), [roomId]);
 
   const safeStreamUrl = useMemo(() => sanitizeHttpsUrl(streamUrl), [streamUrl]);
-  const useHls = Boolean(safeStreamUrl && isHlsUrl(safeStreamUrl));
+  const useHls = Boolean(!liveHostStream && safeStreamUrl && isHlsUrl(safeStreamUrl));
   const cleanEmbedUrl = useMemo(
-    () => (safeStreamUrl && !useHls ? toCleanEmbedUrl(safeStreamUrl) : null),
-    [safeStreamUrl, useHls]
+    () => (!liveHostStream && safeStreamUrl && !useHls ? toCleanEmbedUrl(safeStreamUrl) : null),
+    [liveHostStream, safeStreamUrl, useHls]
   );
+
+  // Attach incoming Host Screen Share / Live Camera WebRTC stream
+  useEffect(() => {
+    const el = liveWebrtcVideoRef.current;
+    if (!el || !liveHostStream) return;
+
+    el.srcObject = liveHostStream;
+    const hasAudio = liveHostStream.getAudioTracks().length > 0;
+
+    const startPlay = async () => {
+      if (hasAudio) {
+        try {
+          el.muted = false;
+          setWebrtcMuted(false);
+          await el.play();
+          return;
+        } catch {
+          // Autoplay with sound blocked by browser — fall back to muted with Unmute pill
+        }
+      }
+      el.muted = true;
+      setWebrtcMuted(hasAudio);
+      await el.play().catch(() => {});
+    };
+
+    void startPlay();
+
+    return () => {
+      el.srcObject = null;
+    };
+  }, [liveHostStream]);
 
   // HLS playback lifecycle with strict cleanup
   useEffect(() => {
@@ -121,9 +159,7 @@ export default function VideoStage({
       hlsInstance.loadSource(safeStreamUrl);
       hlsInstance.attachMedia(videoEl);
       hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-        void videoEl.play().catch(() => {
-          // Autoplay blocked until user interaction
-        });
+        void videoEl.play().catch(() => {});
       });
       hlsInstance.on(Hls.Events.ERROR, (_event, data) => {
         if (data.fatal) {
@@ -210,7 +246,7 @@ export default function VideoStage({
     };
   }, [localCameraOn, selectedVideoDeviceId]);
 
-  const toggleAudio = () => {
+  const toggleHlsAudio = () => {
     if (!videoRef.current) return;
     const nextMuted = !isMuted;
     videoRef.current.muted = nextMuted;
@@ -220,6 +256,28 @@ export default function VideoStage({
     }
   };
 
+  const toggleWebrtcAudio = () => {
+    if (!liveWebrtcVideoRef.current) return;
+    const next = !webrtcMuted;
+    liveWebrtcVideoRef.current.muted = next;
+    setWebrtcMuted(next);
+    if (!next) {
+      void liveWebrtcVideoRef.current.play().catch(() => {});
+    }
+  };
+
+  const handleFullscreen = () => {
+    const el = stageContainerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    } else if (el.requestFullscreen) {
+      void el.requestFullscreen().catch(() => {});
+    }
+  };
+
+  const hasWebrtcAudio = Boolean(liveHostStream && liveHostStream.getAudioTracks().length > 0);
+
   return (
     <div
       className="flex-1 relative flex items-center justify-center p-2 sm:p-4 overflow-hidden select-none"
@@ -227,10 +285,55 @@ export default function VideoStage({
     >
       {/* 16:9 Centered Video Stage Container */}
       <div
+        ref={stageContainerRef}
         className="relative w-full max-w-6xl aspect-video max-h-full rounded-2xl bg-[#141619] border border-white/[0.08] overflow-hidden flex items-center justify-center"
         onContextMenu={(e) => e.preventDefault()}
       >
-        {useHls ? (
+        {liveHostStream ? (
+          <>
+            <video
+              ref={liveWebrtcVideoRef}
+              autoPlay
+              playsInline
+              controlsList="nodownload noplaybackrate"
+              disablePictureInPicture
+              onContextMenu={(e) => e.preventDefault()}
+              className={`w-full h-full bg-black ${
+                liveHostMode === 'screen' ? 'object-contain' : 'object-cover'
+              }`}
+            />
+            <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+              {hasWebrtcAudio && (
+                <button
+                  type="button"
+                  onClick={toggleWebrtcAudio}
+                  className="flex items-center gap-1.5 rounded-full bg-[#141619]/80 hover:bg-[#1C1F24] backdrop-blur-xl border border-white/[0.08] px-3 py-1.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 active:scale-[0.98]"
+                >
+                  {webrtcMuted ? (
+                    <>
+                      <VolumeX className="w-3.5 h-3.5 text-[#94A3B8]" strokeWidth={1.75} />
+                      <span>Unmute</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.75} />
+                      <span>Audio on</span>
+                    </>
+                  )}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleFullscreen}
+                title="Toggle fullscreen"
+                aria-label="Toggle fullscreen"
+                className="w-8 h-8 rounded-full bg-[#141619]/80 hover:bg-[#1C1F24] backdrop-blur-xl border border-white/[0.08] text-[#F8FAFC] flex items-center justify-center transition-colors duration-150 active:scale-[0.98]"
+              >
+                <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+            </div>
+          </>
+        ) : useHls ? (
           <>
             <video
               ref={videoRef}
@@ -242,24 +345,34 @@ export default function VideoStage({
               onContextMenu={(e) => e.preventDefault()}
               className="w-full h-full object-cover bg-black"
             />
-            {/* Unmute prompt button for HLS */}
-            <button
-              type="button"
-              onClick={toggleAudio}
-              className="absolute top-3 right-3 z-20 flex items-center gap-1.5 rounded-full bg-[#141619]/80 hover:bg-[#1C1F24] backdrop-blur-xl border border-white/[0.08] px-3 py-1.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 ease-out active:scale-[0.98]"
-            >
-              {isMuted ? (
-                <>
-                  <VolumeX className="w-3.5 h-3.5 text-[#94A3B8]" strokeWidth={1.75} />
-                  <span>Unmute</span>
-                </>
-              ) : (
-                <>
-                  <Volume2 className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.75} />
-                  <span>Audio on</span>
-                </>
-              )}
-            </button>
+            <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleHlsAudio}
+                className="flex items-center gap-1.5 rounded-full bg-[#141619]/80 hover:bg-[#1C1F24] backdrop-blur-xl border border-white/[0.08] px-3 py-1.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 ease-out active:scale-[0.98]"
+              >
+                {isMuted ? (
+                  <>
+                    <VolumeX className="w-3.5 h-3.5 text-[#94A3B8]" strokeWidth={1.75} />
+                    <span>Unmute</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.75} />
+                    <span>Audio on</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleFullscreen}
+                title="Toggle fullscreen"
+                aria-label="Toggle fullscreen"
+                className="w-8 h-8 rounded-full bg-[#141619]/80 hover:bg-[#1C1F24] backdrop-blur-xl border border-white/[0.08] text-[#F8FAFC] flex items-center justify-center transition-colors duration-150 active:scale-[0.98]"
+              >
+                <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+            </div>
             {hlsError && (
               <div className="absolute inset-0 bg-black/75 flex items-center justify-center p-4 text-center">
                 <p className="text-xs sm:text-sm text-[#94A3B8]">{hlsError}</p>
@@ -276,7 +389,6 @@ export default function VideoStage({
               className="w-full h-full border-0 pointer-events-auto"
               referrerPolicy="no-referrer"
             />
-            {/* Protective masks preventing third-party title/watermark clicks */}
             <div
               className="absolute inset-x-0 top-0 h-14 z-10"
               onContextMenu={(e) => e.preventDefault()}
@@ -287,7 +399,6 @@ export default function VideoStage({
             />
           </div>
         ) : (
-          /* Clean Host Stage Standby when no stream URL is configured */
           <div className="flex flex-col items-center justify-center text-center px-6 py-8">
             <div className="w-16 h-16 rounded-2xl bg-[#1C1F24] border border-white/[0.08] flex items-center justify-center mb-4">
               <Radio className="w-7 h-7 text-[#10B981]" strokeWidth={1.75} />
@@ -296,9 +407,7 @@ export default function VideoStage({
               {roomTitle}
             </p>
             <p className="text-xs text-[#94A3B8] mt-1 max-w-sm">
-              {isLive
-                ? 'Host broadcast is active.'
-                : 'Waiting for the host to start.'}
+              {isLive ? 'Host broadcast is active.' : 'Waiting for the host to start.'}
             </p>
           </div>
         )}
@@ -307,7 +416,14 @@ export default function VideoStage({
         <div className="absolute top-3 left-3 z-20 flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-2 rounded-full bg-[#141619]/80 backdrop-blur-xl border border-white/[0.08] px-3 py-1">
             <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-            <span className="text-xs font-medium text-[#F8FAFC]">Host</span>
+            {liveHostStream && liveHostMode === 'screen' ? (
+              <span className="text-xs font-medium text-[#F8FAFC] flex items-center gap-1.5">
+                <Monitor className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.75} />
+                <span>Host Screen</span>
+              </span>
+            ) : (
+              <span className="text-xs font-medium text-[#F8FAFC]">Host</span>
+            )}
           </div>
           {spotlightName && (
             <div className="flex items-center gap-1.5 rounded-full bg-[#2563EB]/20 backdrop-blur-xl border border-[#2563EB]/40 px-2.5 py-1 text-xs font-medium text-[#60A5FA]">
@@ -336,7 +452,7 @@ export default function VideoStage({
           </div>
         )}
 
-        {/* Compact "+N others" overflow tile (bottom-right) */}
+        {/* Compact "+N" overflow tile (bottom-right) */}
         <div className="absolute right-3 bottom-3 sm:right-4 sm:bottom-4 z-20 flex items-center gap-2 rounded-full bg-[#141619]/80 backdrop-blur-xl border border-white/[0.08] px-2.5 py-1.5">
           <div className="flex -space-x-1.5">
             {miniAvatarNames.map((name) => (

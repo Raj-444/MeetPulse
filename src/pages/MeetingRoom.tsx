@@ -46,6 +46,7 @@ import type {
 } from '../types/database';
 import { useSyncedViewers } from '../hooks/useSyncedViewers';
 import { useWakeLock } from '../hooks/useWakeLock';
+import { useViewerStageReceiver } from '../hooks/useStageBroadcast';
 import PreJoinLobby from '../components/PreJoinLobby';
 import VideoStage from '../components/VideoStage';
 import ControlDock, { type ActivePanel } from '../components/ControlDock';
@@ -149,6 +150,13 @@ export default function MeetingRoom() {
       ? crypto.randomUUID()
       : `client-${Math.random().toString(36).slice(2)}`
   );
+
+  const {
+    remoteStream,
+    remoteMode,
+    bindReceiverToChannel,
+    cleanupReceiver,
+  } = useViewerStageReceiver(clientPresenceKeyRef.current);
 
   // Activate Screen Wake Lock while actively inside the conference room
   useWakeLock(phase === 'active');
@@ -610,25 +618,29 @@ export default function MeetingRoom() {
         if (data?.emoji) {
           spawnFloatingEmojis(data.emoji, data.count ?? 1);
         }
-      })
-      .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          channelSubscribedRef.current = true;
-          const activeUser = currentParticipantRef.current;
-          await channel.track({
-            user_id: activeUser?.id ?? clientPresenceKeyRef.current,
-            display_name: activeUser?.display_name ?? 'Guest',
-            joined_at: new Date().toISOString(),
-          });
-        }
       });
+
+    bindReceiverToChannel(channel);
+
+    channel.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        channelSubscribedRef.current = true;
+        const activeUser = currentParticipantRef.current;
+        await channel.track({
+          user_id: activeUser?.id ?? clientPresenceKeyRef.current,
+          display_name: activeUser?.display_name ?? 'Guest',
+          joined_at: new Date().toISOString(),
+        });
+      }
+    });
 
     return () => {
       channelRef.current = null;
       channelSubscribedRef.current = false;
+      cleanupReceiver();
       releaseRoomChannel(channel);
     };
-  }, [room?.id, room?.slug, isDisconnectedPhase, spawnFloatingEmojis]);
+  }, [room?.id, room?.slug, isDisconnectedPhase, spawnFloatingEmojis, bindReceiverToChannel, cleanupReceiver]);
 
   useEffect(() => {
     if (!currentParticipant || !channelRef.current || !channelSubscribedRef.current) return;
@@ -1125,6 +1137,8 @@ export default function MeetingRoom() {
           localDisplayName={currentParticipant?.display_name ?? 'You'}
           selectedVideoDeviceId={selectedVideoDeviceId}
           spotlightName={room.spotlight_name}
+          liveHostStream={remoteStream}
+          liveHostMode={remoteMode}
           pollOverlay={
             showPollCard && activePoll ? (
               <PollOverlay
